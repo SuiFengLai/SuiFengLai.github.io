@@ -1,80 +1,80 @@
-// Client interactivity: Theme toggle, Hue customizer, Typewriter, 3D Avatar flip,
-// Live clock, Hitokoto quote switcher, Search modal, Filters, TOC scroll-spy, Copy code.
+// Client interactivity: Dual Video Wallpaper Switcher, Typewriter, 3D Avatar Flip,
+// Floating Right-Side Draggable/Collapsible Canvas 2D LED Dot-Matrix Particle Clock,
+// Floating Bottom-Left Glass Music Player, Search Modal, Filters, TOC Scroll-Spy, Copy Code.
 
 (function () {
-  const root = document.documentElement;
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 1. Dark / Light theme toggle
-  const themeBtn = document.getElementById("themeToggleBtn");
-  if (themeBtn) {
-    themeBtn.addEventListener("click", () => {
-      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try {
-        localStorage.setItem("theme", next);
-      } catch {}
-    });
-  }
+  // 1. Video Wallpaper Switcher (Tyndall Rays / Lone Tree)
+  const videoBackdrop = document.querySelector(".video-backdrop");
+  const bgVideo = document.getElementById("bgVideo");
+  const wallpaperBtn = document.getElementById("wallpaperSwitchBtn");
+  const wallpaperLabel = document.getElementById("wallpaperLabel");
 
-  // 2. Live Theme Hue Customizer (Fuwari / Ethereal signature)
-  const hueToggleBtn = document.getElementById("hueToggleBtn");
-  const huePopover = document.getElementById("huePopover");
-  const hueSlider = document.getElementById("hueSlider");
-  const hueValueText = document.getElementById("hueValueText");
-  const hueResetBtn = document.getElementById("hueResetBtn");
+  if (videoBackdrop && bgVideo) {
+    try {
+      const wallpapers = JSON.parse(videoBackdrop.dataset.wallpapers || "[]");
+      if (Array.isArray(wallpapers) && wallpapers.length > 0) {
+        let wpIdx = 0;
+        try {
+          const savedId = localStorage.getItem("wallpaperId");
+          const found = wallpapers.findIndex((w) => w.id === savedId);
+          if (found !== -1) wpIdx = found;
+        } catch {}
 
-  function applyHue(val, persist = true) {
-    const num = Math.max(0, Math.min(360, Math.round(Number(val) || 215)));
-    root.style.setProperty("--hue", String(num));
-    if (hueSlider) hueSlider.value = String(num);
-    if (hueValueText) hueValueText.textContent = String(num);
-    if (persist) {
-      try {
-        localStorage.setItem("themeHue", String(num));
-      } catch {}
-    }
-  }
+        const applyWallpaper = (idx, animate = false) => {
+          const wp = wallpapers[idx];
+          if (!wp) return;
+          if (wallpaperLabel) wallpaperLabel.textContent = wp.label;
+          const currentSrc = bgVideo.getAttribute("data-src") || "";
+          if (currentSrc === wp.src) return;
 
-  try {
-    const savedHue = localStorage.getItem("themeHue");
-    if (savedHue !== null && !isNaN(Number(savedHue))) {
-      applyHue(savedHue, false);
-    }
-  } catch {}
+          const swap = () => {
+            bgVideo.setAttribute("data-src", wp.src);
+            bgVideo.src = wp.src;
+            bgVideo.load();
+            const playPromise = bgVideo.play();
+            if (playPromise && playPromise.catch) playPromise.catch(() => {});
+          };
 
-  if (hueToggleBtn && huePopover) {
-    hueToggleBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const willOpen = huePopover.hidden;
-      huePopover.hidden = !willOpen;
-      hueToggleBtn.setAttribute("aria-expanded", String(willOpen));
-    });
+          if (animate) {
+            bgVideo.classList.add("is-switching");
+            setTimeout(() => {
+              swap();
+              bgVideo.oncanplay = () => {
+                bgVideo.classList.remove("is-switching");
+                bgVideo.oncanplay = null;
+              };
+              setTimeout(() => bgVideo.classList.remove("is-switching"), 650);
+            }, 200);
+          } else {
+            swap();
+          }
+        };
 
-    huePopover.addEventListener("click", (e) => e.stopPropagation());
+        // Sync initial source with saved preference
+        const initialSource = bgVideo.querySelector("source")?.getAttribute("src") || "";
+        bgVideo.setAttribute("data-src", initialSource);
+        if (wallpapers[wpIdx].src !== initialSource) {
+          applyWallpaper(wpIdx, false);
+        } else if (wallpaperLabel) {
+          wallpaperLabel.textContent = wallpapers[wpIdx].label;
+        }
 
-    document.addEventListener("click", () => {
-      if (!huePopover.hidden) {
-        huePopover.hidden = true;
-        hueToggleBtn.setAttribute("aria-expanded", "false");
+        if (wallpaperBtn && wallpapers.length > 1) {
+          wallpaperBtn.addEventListener("click", () => {
+            wpIdx = (wpIdx + 1) % wallpapers.length;
+            try {
+              localStorage.setItem("wallpaperId", wallpapers[wpIdx].id);
+            } catch {}
+            applyWallpaper(wpIdx, true);
+          });
+        }
       }
-    });
+    } catch {}
   }
 
-  if (hueSlider) {
-    hueSlider.addEventListener("input", (e) => applyHue(e.target.value, true));
-  }
-
-  if (hueResetBtn) {
-    hueResetBtn.addEventListener("click", () => {
-      applyHue(hueResetBtn.dataset.defaultHue || 215, true);
-    });
-  }
-
-  document.querySelectorAll("[data-hue-preset]").forEach((btn) => {
-    btn.addEventListener("click", () => applyHue(btn.dataset.huePreset, true));
-  });
-
-  // 3. 3D Flip Avatar (Tech-Home signature)
+  // 2. 3D Flip Avatar
   const avatarBtn = document.getElementById("avatarFlipBtn");
   if (avatarBtn) {
     avatarBtn.addEventListener("click", () => {
@@ -82,9 +82,8 @@
     });
   }
 
-  // 4. Typewriter rotating tagline (Stalux signature)
+  // 3. Typewriter Rotating Tagline
   const typewriterEl = document.querySelector("[data-typewriter]");
-  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (typewriterEl && !reduceMotion) {
     try {
       const lines = JSON.parse(typewriterEl.dataset.typewriter || "[]");
@@ -125,7 +124,7 @@
     } catch {}
   }
 
-  // 5. Hitokoto / Quote Switcher
+  // 4. Quote Switcher
   const quoteStrip = document.querySelector("[data-quotes]");
   const quoteText = document.getElementById("quoteText");
   const quoteFrom = document.getElementById("quoteFrom");
@@ -135,29 +134,32 @@
       const quotes = JSON.parse(quoteStrip.dataset.quotes || "[]");
       if (Array.isArray(quotes) && quotes.length > 1) {
         let qIdx = 0;
-        const showQuote = (idx) => {
-          const q = quotes[idx];
-          quoteText.textContent = `「${q.text}」`;
-          quoteFrom.textContent = `—— ${q.from || "随记"}`;
-        };
         quoteRefreshBtn.addEventListener("click", () => {
           qIdx = (qIdx + 1) % quotes.length;
-          showQuote(qIdx);
+          const q = quotes[qIdx];
+          quoteText.textContent = `「${q.text}」`;
+          quoteFrom.textContent = `—— ${q.from || "随记"}`;
         });
       }
     } catch {}
   }
 
-  // 6. Canvas 2D 7x10 Dot-Matrix Particle Clock (Tech-Home / zy.lqbby.com style)
+  // 5. Floating Right-Side Canvas 2D 7x10 LED Dot-Matrix Particle Clock
+  const clockDock = document.getElementById("floatingClockDock");
+  const clockCard = document.getElementById("floatingClockCard");
+  const clockExpandBtn = document.getElementById("clockExpandBtn");
+  const clockCollapseBtn = document.getElementById("clockCollapseBtn");
+  const clockMiniText = document.getElementById("clockMiniText");
+  const clockDragHandle = document.getElementById("clockDragHandle");
   const clockCanvas = document.getElementById("matrixClockCanvas");
   const dateEl = document.getElementById("liveDate");
   const greetingEl = document.getElementById("clockGreeting");
-  if (clockCanvas && clockCanvas.getContext) {
+
+  if (clockDock && clockCanvas && clockCanvas.getContext) {
     const ctx = clockCanvas.getContext("2d");
     const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
     const pad = (n) => String(n).padStart(2, "0");
 
-    // 7x10 dot-matrix bitmaps for digits 0-9 and 4x10 colon (index 10)
     const DIGITS = [
       [
         [0, 0, 1, 1, 1, 0, 0],
@@ -295,41 +297,110 @@
 
     const BALL_COLORS = [
       "#33B5E5",
-      "#0099CC",
-      "#AA66CC",
-      "#9933CC",
-      "#99CC00",
-      "#669900",
-      "#FFBB33",
-      "#FF8800",
-      "#FF4444",
+      "#5EEAD4",
+      "#A7F3D0",
+      "#FDE047",
+      "#FBBF24",
+      "#FB923C",
+      "#F472B6",
+      "#C084FC",
       "#38BDF8",
+      "#4ADE80",
     ];
 
-    // Slots: H1, H2, :, M1, M2, :, S1, S2
     const SLOT_COLS = [0, 8, 16, 21, 29, 37, 42, 50];
     const TOTAL_COLS = 57;
 
-    let cssW = 248;
-    let cssH = 98;
-    let step = 4.2;
-    let radius = 1.7;
+    let cssW = 234;
+    let cssH = 92;
+    let step = 4.0;
+    let radius = 1.65;
     let offsetX = 4;
-    let offsetY = 10;
-
+    let offsetY = 9;
     let balls = [];
     let prevTime = null;
     let lastSecondStamp = 0;
     let lastFrameTs = performance.now();
 
+    function setClockCollapsed(collapsed, persist = true) {
+      if (!clockCard || !clockExpandBtn) return;
+      clockCard.hidden = collapsed;
+      clockExpandBtn.hidden = !collapsed;
+      clockDock.classList.toggle("is-collapsed", collapsed);
+      if (!collapsed) {
+        requestAnimationFrame(resizeCanvas);
+      }
+      if (persist) {
+        try {
+          sessionStorage.setItem("clockCollapsed", collapsed ? "1" : "0");
+        } catch {}
+      }
+    }
+
+    // Default collapsed on narrow phones; expanded on desktop/tablet
+    let initCollapsed = window.innerWidth <= 720;
+    try {
+      const saved = sessionStorage.getItem("clockCollapsed");
+      if (saved === "1") initCollapsed = true;
+      else if (saved === "0") initCollapsed = false;
+    } catch {}
+    setClockCollapsed(initCollapsed, false);
+
+    if (clockCollapseBtn) clockCollapseBtn.addEventListener("click", () => setClockCollapsed(true, true));
+    if (clockExpandBtn) clockExpandBtn.addEventListener("click", () => setClockCollapsed(false, true));
+
+    // Draggable header handle (snap back on double-click)
+    if (clockDragHandle) {
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let origLeft = 0;
+      let origTop = 0;
+
+      clockDragHandle.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        dragging = true;
+        const rect = clockDock.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        clockDock.style.left = `${origLeft}px`;
+        clockDock.style.top = `${origTop}px`;
+        clockDock.style.right = "auto";
+        clockDock.style.bottom = "auto";
+        clockDragHandle.setPointerCapture(e.pointerId);
+      });
+
+      clockDragHandle.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const nextLeft = Math.max(8, Math.min(window.innerWidth - clockDock.offsetWidth - 8, origLeft + (e.clientX - startX)));
+        const nextTop = Math.max(8, Math.min(window.innerHeight - clockDock.offsetHeight - 8, origTop + (e.clientY - startY)));
+        clockDock.style.left = `${nextLeft}px`;
+        clockDock.style.top = `${nextTop}px`;
+      });
+
+      const endDrag = () => { dragging = false; };
+      clockDragHandle.addEventListener("pointerup", endDrag);
+      clockDragHandle.addEventListener("pointercancel", endDrag);
+      clockDragHandle.addEventListener("dblclick", () => {
+        clockDock.style.left = "";
+        clockDock.style.top = "";
+        clockDock.style.right = "";
+        clockDock.style.bottom = "";
+      });
+    }
+
     function resizeCanvas() {
+      if (!clockCanvas.parentElement || clockCard?.hidden) return;
       const rect = clockCanvas.parentElement.getBoundingClientRect();
-      cssW = Math.max(200, Math.floor(rect.width || 248));
-      step = Math.min(6.2, (cssW - 12) / TOTAL_COLS);
-      radius = Math.max(1.35, step * 0.41);
-      cssH = Math.round(Math.max(92, Math.min(132, step * 22.5)));
+      if (!rect.width) return;
+      cssW = Math.max(196, Math.floor(rect.width));
+      step = Math.min(4.8, (cssW - 10) / TOTAL_COLS);
+      radius = Math.max(1.3, step * 0.41);
+      cssH = Math.round(Math.max(86, Math.min(108, step * 22.5)));
       offsetX = (cssW - TOTAL_COLS * step) / 2;
-      offsetY = Math.round(step * 2.2);
+      offsetY = Math.round(step * 2.1);
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       clockCanvas.style.height = `${cssH}px`;
@@ -348,29 +419,23 @@
         h,
         m,
         s,
-        digits: [
-          Math.floor(h / 10),
-          h % 10,
-          10,
-          Math.floor(m / 10),
-          m % 10,
-          10,
-          Math.floor(s / 10),
-          s % 10,
-        ],
+        digits: [Math.floor(h / 10), h % 10, 10, Math.floor(m / 10), m % 10, 10, Math.floor(s / 10), s % 10],
       };
     }
 
-    function updateMeta(now, h) {
+    function updateMeta(now, h, m) {
       if (dateEl) {
         dateEl.textContent = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} · ${weekdays[now.getDay()]}`;
       }
+      if (clockMiniText) {
+        clockMiniText.textContent = `${pad(h)}:${pad(m)}`;
+      }
       if (greetingEl) {
-        if (h < 6) greetingEl.textContent = "夜深了，早点休息";
-        else if (h < 11) greetingEl.textContent = "早安，新的一天";
-        else if (h < 14) greetingEl.textContent = "午安，歇一会儿吧";
-        else if (h < 18) greetingEl.textContent = "下午好，来杯咖啡";
-        else greetingEl.textContent = "晚安，慢慢沉淀";
+        if (h < 6) greetingEl.textContent = "夜深早休";
+        else if (h < 11) greetingEl.textContent = "早安清风";
+        else if (h < 14) greetingEl.textContent = "午安小憩";
+        else if (h < 18) greetingEl.textContent = "午后晴好";
+        else greetingEl.textContent = "晚风温柔";
       }
     }
 
@@ -379,7 +444,7 @@
       const matrix = DIGITS[digitValue];
       if (!matrix) return;
       const startX = offsetX + SLOT_COLS[slotIndex] * step;
-      const speedScale = step / 4.3;
+      const speedScale = step / 4.2;
 
       for (let r = 0; r < matrix.length; r++) {
         for (let c = 0; c < matrix[r].length; c++) {
@@ -388,7 +453,7 @@
             x: startX + (c + 0.5) * step,
             y: offsetY + (r + 0.5) * step,
             vx: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 2.2) * speedScale,
-            vy: -(1.8 + Math.random() * 2.8) * speedScale,
+            vy: -(1.7 + Math.random() * 2.6) * speedScale,
             g: (0.26 + Math.random() * 0.16) * speedScale,
             color: BALL_COLORS[Math.floor(Math.random() * BALL_COLORS.length)],
             alpha: 1,
@@ -396,12 +461,10 @@
           });
         }
       }
-      if (balls.length > 340) {
-        balls = balls.slice(balls.length - 340);
-      }
+      if (balls.length > 320) balls = balls.slice(balls.length - 320);
     }
 
-    function drawDigit(slotIndex, digitValue, activeColor, ghostColor, glowColor) {
+    function drawDigit(slotIndex, digitValue) {
       const matrix = DIGITS[digitValue];
       if (!matrix) return;
       const startX = offsetX + SLOT_COLS[slotIndex] * step;
@@ -413,13 +476,13 @@
           ctx.beginPath();
           ctx.arc(cx, cy, radius, 0, Math.PI * 2);
           if (matrix[r][c] === 1) {
-            ctx.fillStyle = activeColor;
-            ctx.shadowColor = glowColor;
+            ctx.fillStyle = "#6EE7B7";
+            ctx.shadowColor = "rgba(52, 211, 153, 0.72)";
             ctx.shadowBlur = 6;
             ctx.fill();
             ctx.shadowBlur = 0;
           } else {
-            ctx.fillStyle = ghostColor;
+            ctx.fillStyle = "rgba(180, 235, 220, 0.08)";
             ctx.fill();
           }
         }
@@ -442,9 +505,7 @@
           b.bounces++;
           if (Math.abs(b.vy) < 0.45) b.vy = 0;
         }
-        if (b.bounces >= 4) {
-          b.alpha -= 0.025 * dt;
-        }
+        if (b.bounces >= 4) b.alpha -= 0.025 * dt;
         if (b.x + radius > -12 && b.x - radius < cssW + 12 && b.alpha > 0.04) {
           next.push(b);
         }
@@ -462,16 +523,15 @@
       if (!prevTime) {
         prevTime = current;
         lastSecondStamp = nowSec;
-        updateMeta(current.now, current.h);
+        updateMeta(current.now, current.h, current.m);
         clockCanvas.setAttribute("aria-label", `当前时间 ${pad(current.h)}:${pad(current.m)}:${pad(current.s)}`);
       } else if (nowSec !== lastSecondStamp) {
         const jump = nowSec - lastSecondStamp;
         lastSecondStamp = nowSec;
-        updateMeta(current.now, current.h);
+        updateMeta(current.now, current.h, current.m);
         clockCanvas.setAttribute("aria-label", `当前时间 ${pad(current.h)}:${pad(current.m)}:${pad(current.s)}`);
 
-        // Avoid huge bursts right after returning from a background tab
-        if (jump <= 2) {
+        if (jump <= 2 && !clockCard?.hidden) {
           for (let i = 0; i < current.digits.length; i++) {
             if (i === 2 || i === 5) continue;
             if (current.digits[i] !== prevTime.digits[i]) {
@@ -482,29 +542,23 @@
         prevTime = current;
       }
 
-      const isLight = root.getAttribute("data-theme") === "light";
-      const hue = Number(root.style.getPropertyValue("--hue") || getComputedStyle(root).getPropertyValue("--hue") || 215);
-      const activeColor = isLight ? `hsl(${hue}, 74%, 44%)` : `hsl(${hue}, 92%, 72%)`;
-      const glowColor = isLight ? `hsla(${hue}, 76%, 48%, 0.25)` : `hsla(${hue}, 96%, 68%, 0.65)`;
-      const ghostColor = isLight ? "rgba(24, 32, 50, 0.065)" : "rgba(255, 255, 255, 0.055)";
-
-      ctx.clearRect(0, 0, cssW, cssH);
-
-      for (let i = 0; i < prevTime.digits.length; i++) {
-        drawDigit(i, prevTime.digits[i], activeColor, ghostColor, glowColor);
-      }
-
-      if (balls.length > 0) {
-        updateBalls(dt);
-        for (let i = 0; i < balls.length; i++) {
-          const b = balls[i];
-          ctx.globalAlpha = b.alpha;
-          ctx.fillStyle = b.color;
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, radius * 1.05, 0, Math.PI * 2);
-          ctx.fill();
+      if (!clockCard?.hidden) {
+        ctx.clearRect(0, 0, cssW, cssH);
+        for (let i = 0; i < prevTime.digits.length; i++) {
+          drawDigit(i, prevTime.digits[i]);
         }
-        ctx.globalAlpha = 1;
+        if (balls.length > 0) {
+          updateBalls(dt);
+          for (let i = 0; i < balls.length; i++) {
+            const b = balls[i];
+            ctx.globalAlpha = b.alpha;
+            ctx.fillStyle = b.color;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, radius * 1.05, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
       }
 
       requestAnimationFrame(renderFrame);
@@ -524,6 +578,202 @@
     requestAnimationFrame(renderFrame);
   }
 
+  // 6. Floating Bottom-Left Glass Music Player (Summer.m4a & 起风了.mp3)
+  const musicDock = document.getElementById("musicDock");
+  const audio = document.getElementById("bgAudio");
+  if (musicDock && audio) {
+    try {
+      const tracks = JSON.parse(musicDock.dataset.tracks || "[]");
+      if (Array.isArray(tracks) && tracks.length > 0) {
+        const musicCard = document.getElementById("musicCard");
+        const musicExpandBtn = document.getElementById("musicExpandBtn");
+        const musicCollapseBtn = document.getElementById("musicCollapseBtn");
+        const musicTitle = document.getElementById("musicTitle");
+        const musicSub = document.getElementById("musicSub");
+        const musicMiniTitle = document.getElementById("musicMiniTitle");
+        const playBtn = document.getElementById("musicPlayBtn");
+        const prevBtn = document.getElementById("musicPrevBtn");
+        const nextBtn = document.getElementById("musicNextBtn");
+        const muteBtn = document.getElementById("musicMuteBtn");
+        const listBtn = document.getElementById("musicListBtn");
+        const playlistEl = document.getElementById("musicPlaylist");
+        const seekInput = document.getElementById("musicSeek");
+        const curTimeEl = document.getElementById("musicCurrentTime");
+        const durTimeEl = document.getElementById("musicDuration");
+        const playlistRows = [...musicDock.querySelectorAll("[data-track-index]")];
+
+        let trackIdx = 0;
+        let isSeeking = false;
+
+        const fmtTime = (sec) => {
+          if (!Number.isFinite(sec) || sec < 0) return "0:00";
+          const m = Math.floor(sec / 60);
+          const s = Math.floor(sec % 60);
+          return `${m}:${String(s).padStart(2, "0")}`;
+        };
+
+        const setMusicCollapsed = (collapsed, persist = true) => {
+          if (!musicCard || !musicExpandBtn) return;
+          musicCard.hidden = collapsed;
+          musicExpandBtn.hidden = !collapsed;
+          if (persist) {
+            try {
+              sessionStorage.setItem("musicCollapsed", collapsed ? "1" : "0");
+            } catch {}
+          }
+        };
+
+        let initMusicCollapsed = window.innerWidth <= 720;
+        try {
+          const savedC = sessionStorage.getItem("musicCollapsed");
+          if (savedC === "1") initMusicCollapsed = true;
+          else if (savedC === "0") initMusicCollapsed = false;
+        } catch {}
+        setMusicCollapsed(initMusicCollapsed, false);
+
+        if (musicCollapseBtn) musicCollapseBtn.addEventListener("click", () => setMusicCollapsed(true, true));
+        if (musicExpandBtn) musicExpandBtn.addEventListener("click", () => setMusicCollapsed(false, true));
+
+        const saveState = () => {
+          try {
+            sessionStorage.setItem(
+              "musicState",
+              JSON.stringify({
+                idx: trackIdx,
+                time: audio.currentTime || 0,
+                playing: !audio.paused,
+                muted: audio.muted,
+              })
+            );
+          } catch {}
+        };
+
+        const loadTrack = (idx, autoPlay = false, seekTo = 0) => {
+          trackIdx = (idx + tracks.length) % tracks.length;
+          const t = tracks[trackIdx];
+          if (musicTitle) musicTitle.textContent = t.title;
+          if (musicSub) musicSub.textContent = t.subtitle || "轻音乐";
+          if (musicMiniTitle) musicMiniTitle.textContent = t.title;
+          playlistRows.forEach((row) => {
+            row.classList.toggle("is-active", Number(row.dataset.trackIndex) === trackIdx);
+          });
+
+          audio.src = t.src;
+          audio.load();
+          if (seekTo > 0) {
+            audio.addEventListener(
+              "loadedmetadata",
+              () => {
+                if (Number.isFinite(audio.duration) && seekTo < audio.duration) {
+                  audio.currentTime = seekTo;
+                }
+              },
+              { once: true }
+            );
+          }
+          if (autoPlay) {
+            const p = audio.play();
+            if (p && p.catch) p.catch(() => {});
+          }
+          saveState();
+        };
+
+        // Restore previous session playback state across page navigation
+        let savedState = null;
+        try {
+          savedState = JSON.parse(sessionStorage.getItem("musicState") || "null");
+        } catch {}
+
+        if (savedState && typeof savedState.idx === "number") {
+          audio.muted = Boolean(savedState.muted);
+          musicDock.classList.toggle("is-muted", audio.muted);
+          loadTrack(savedState.idx, Boolean(savedState.playing), Number(savedState.time || 0));
+        } else {
+          loadTrack(0, false, 0);
+        }
+
+        audio.volume = 0.72;
+
+        if (playBtn) {
+          playBtn.addEventListener("click", () => {
+            if (audio.paused) {
+              const p = audio.play();
+              if (p && p.catch) p.catch(() => {});
+            } else {
+              audio.pause();
+            }
+          });
+        }
+
+        if (prevBtn) prevBtn.addEventListener("click", () => loadTrack(trackIdx - 1, true));
+        if (nextBtn) nextBtn.addEventListener("click", () => loadTrack(trackIdx + 1, true));
+
+        if (muteBtn) {
+          muteBtn.addEventListener("click", () => {
+            audio.muted = !audio.muted;
+            musicDock.classList.toggle("is-muted", audio.muted);
+            saveState();
+          });
+        }
+
+        if (listBtn && playlistEl) {
+          listBtn.addEventListener("click", () => {
+            playlistEl.hidden = !playlistEl.hidden;
+          });
+        }
+
+        playlistRows.forEach((row) => {
+          row.addEventListener("click", () => {
+            loadTrack(Number(row.dataset.trackIndex), true);
+          });
+        });
+
+        audio.addEventListener("play", () => {
+          musicDock.classList.add("is-playing");
+          saveState();
+        });
+
+        audio.addEventListener("pause", () => {
+          musicDock.classList.remove("is-playing");
+          saveState();
+        });
+
+        audio.addEventListener("loadedmetadata", () => {
+          if (durTimeEl) durTimeEl.textContent = fmtTime(audio.duration);
+        });
+
+        audio.addEventListener("timeupdate", () => {
+          if (curTimeEl) curTimeEl.textContent = fmtTime(audio.currentTime);
+          if (seekInput && !isSeeking && Number.isFinite(audio.duration) && audio.duration > 0) {
+            seekInput.value = String((audio.currentTime / audio.duration) * 100);
+          }
+        });
+
+        audio.addEventListener("ended", () => {
+          loadTrack(trackIdx + 1, true);
+        });
+
+        if (seekInput) {
+          seekInput.addEventListener("input", () => {
+            isSeeking = true;
+            if (Number.isFinite(audio.duration) && curTimeEl) {
+              curTimeEl.textContent = fmtTime((Number(seekInput.value) / 100) * audio.duration);
+            }
+          });
+          seekInput.addEventListener("change", () => {
+            if (Number.isFinite(audio.duration) && audio.duration > 0) {
+              audio.currentTime = (Number(seekInput.value) / 100) * audio.duration;
+            }
+            isSeeking = false;
+            saveState();
+          });
+        }
+
+        window.addEventListener("beforeunload", saveState);
+      }
+    } catch {}
+  }
+
   // 7. Home Category Filter Tabs
   const homeList = document.getElementById("homePostList");
   const filterTabs = document.querySelectorAll(".filter-tab[data-filter]");
@@ -537,8 +787,7 @@
           t.setAttribute("aria-selected", String(active));
         });
         homeList.querySelectorAll(".post-card").forEach((card) => {
-          const show = filter === "all" || card.dataset.category === filter;
-          card.style.display = show ? "" : "none";
+          card.style.display = filter === "all" || card.dataset.category === filter ? "" : "none";
         });
       });
     });
@@ -584,9 +833,8 @@
         group.style.display = groupVisible > 0 ? "" : "none";
       });
       if (archiveNotice) {
-        if (tag === "all") {
-          archiveNotice.hidden = true;
-        } else {
+        if (tag === "all") archiveNotice.hidden = true;
+        else {
           archiveNotice.hidden = false;
           archiveNotice.textContent = `当前筛选标签：#${tag}（共 ${visibleCount} 篇）`;
         }
@@ -627,11 +875,7 @@
   }
 
   function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   function openSearch() {
@@ -704,9 +948,7 @@
         await navigator.clipboard.writeText(text);
         const orig = btn.textContent;
         btn.textContent = "已复制 ✓";
-        setTimeout(() => {
-          btn.textContent = orig;
-        }, 1600);
+        setTimeout(() => { btn.textContent = orig; }, 1600);
       } catch {
         btn.textContent = "复制失败";
       }
@@ -730,15 +972,11 @@
     if (progressBar && document.body.classList.contains("is-post-page") && docHeight > 0) {
       progressBar.style.width = `${Math.min(100, Math.max(0, (scrollTop / docHeight) * 100))}%`;
     }
-    if (backToTop) {
-      backToTop.hidden = scrollTop < 260;
-    }
+    if (backToTop) backToTop.hidden = scrollTop < 260;
     if (tocTargets.length) {
       let current = tocTargets[0];
       for (const item of tocTargets) {
-        if (item.el.getBoundingClientRect().top <= 130) {
-          current = item;
-        }
+        if (item.el.getBoundingClientRect().top <= 130) current = item;
       }
       tocLinks.forEach((l) => l.classList.toggle("is-active", l === current.link));
     }

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Static site builder — Celestial Glass × Fuwari × Stalux × Tech-Home fusion.
+// Static site builder — Summer Breeze & Sunlit Glass with Video Backdrop,
+// Floating Right-Side Dot-Matrix Clock, and Floating Music Player.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,11 +39,6 @@ function formatMonthDay(dateStr) {
   const m = String(dateStr).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (!m) return String(dateStr);
   return `${m[2].padStart(2, "0")}月${m[3].padStart(2, "0")}日`;
-}
-
-function toRfc822(dateStr) {
-  const d = new Date(dateStr || Date.now());
-  return Number.isNaN(d.getTime()) ? new Date().toUTCString() : d.toUTCString();
 }
 
 function slugFromFilename(filename) {
@@ -175,7 +171,7 @@ function computeStats(posts) {
 function renderSidebar(config, posts, stats, activeNav = "") {
   const avatarHtml = config.avatarImage
     ? `<img src="${escapeAttr(config.avatarImage)}" alt="${escapeAttr(config.author)}" />`
-    : `<span class="avatar-glyph">${escapeHtml(config.avatarText || "随")}</span>`;
+    : `<span class="avatar-glyph art-sui">${escapeHtml(config.avatarText || "随")}</span>`;
 
   return `<aside class="blog-sidebar" aria-label="侧边栏">
     <div class="glass-card author-card">
@@ -188,13 +184,13 @@ function renderSidebar(config, posts, stats, activeNav = "") {
             </div>
             <div class="avatar-face avatar-back">
               <span class="avatar-back-spark" aria-hidden="true">✦</span>
-              <span class="avatar-back-text">${escapeHtml(config.avatarBackText || "Hello ✨")}</span>
+              <span class="avatar-back-text">${escapeHtml(config.avatarBackText || "随风而来 ✨")}</span>
             </div>
           </div>
         </button>
         <div class="author-status">
           <span class="status-dot" aria-hidden="true"></span>
-          <span>${escapeHtml(config.statusText || "在线记录中")}</span>
+          <span>${escapeHtml(config.statusText || "随风记录中")}</span>
         </div>
       </div>
 
@@ -226,20 +222,6 @@ function renderSidebar(config, posts, stats, activeNav = "") {
       </div>
     </div>
 
-    <div class="glass-card clock-card">
-      <div class="clock-head">
-        <span class="card-label">DOT MATRIX CLOCK</span>
-        <span class="clock-greeting" id="clockGreeting">你好呀</span>
-      </div>
-      <div class="matrix-clock-stage" title="点击触发粒子绽放 ✨">
-        <canvas id="matrixClockCanvas" class="matrix-clock-canvas" role="img" aria-label="实时点阵数字时钟"></canvas>
-      </div>
-      <div class="clock-foot">
-        <span class="clock-date" id="liveDate">----.--.--</span>
-        <span class="clock-tip">点一下试试 ✨</span>
-      </div>
-    </div>
-
     <div class="glass-card nav-widget-card">
       <div class="widget-title">栏目分类</div>
       <div class="cat-list">
@@ -258,7 +240,7 @@ function renderSidebar(config, posts, stats, activeNav = "") {
     </div>
 
     <div class="glass-card tag-widget-card">
-      <div class="widget-title">标签星图</div>
+      <div class="widget-title">标签云</div>
       <div class="tag-cloud">
         ${stats.topTags
           .slice(0, 16)
@@ -276,8 +258,15 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
   const fullTitle = pageTitle ? `${pageTitle} · ${config.title}` : `${config.title} · ${config.subtitle}`;
   const desc = description || config.description;
   const canonical = `${config.siteUrl.replace(/\/$/, "")}${canonicalPath}`;
-  const defaultTheme = config.defaultTheme || "dark";
-  const defaultHue = Number(config.defaultHue ?? 215);
+
+  const wallpapers = Array.isArray(config.wallpapers) && config.wallpapers.length
+    ? config.wallpapers
+    : [{ id: "tyndall", label: "丁达尔光", src: "/media/bg-tyndall.mp4" }];
+  const wallpapersJson = escapeAttr(JSON.stringify(wallpapers));
+
+  const tracks = Array.isArray(config.music) ? config.music : [];
+  const tracksJson = escapeAttr(JSON.stringify(tracks));
+  const firstTrack = tracks[0] || { title: "Summer", subtitle: "夏日旋律", src: "" };
 
   const navItems = [
     { key: "home", label: "首页", href: "/" },
@@ -299,7 +288,7 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
   const year = new Date().getFullYear();
 
   return `<!DOCTYPE html>
-<html lang="${escapeAttr(config.language || "zh-CN")}" data-theme="${escapeAttr(defaultTheme)}" style="--hue: ${defaultHue};">
+<html lang="${escapeAttr(config.language || "zh-CN")}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -311,32 +300,18 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
   <meta property="og:url" content="${escapeAttr(canonical)}" />
   <link rel="canonical" href="${escapeAttr(canonical)}" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="alternate" type="application/rss+xml" title="${escapeAttr(config.title)} RSS" href="/feed.xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&text=%E9%9A%8F&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />${katexHead}
-  <script>
-    (function () {
-      try {
-        var savedTheme = localStorage.getItem("theme");
-        var theme = savedTheme || "${escapeAttr(defaultTheme)}";
-        document.documentElement.setAttribute("data-theme", theme);
-        var savedHue = localStorage.getItem("themeHue");
-        if (savedHue !== null && !isNaN(Number(savedHue))) {
-          document.documentElement.style.setProperty("--hue", String(Number(savedHue)));
-        }
-      } catch (e) {}
-    })();
-  </script>
 </head>
 <body class="${escapeAttr(extraClass)}">
-  <div class="sky-backdrop" aria-hidden="true">
-    <div class="stars-layer stars-sm"></div>
-    <div class="stars-layer stars-md"></div>
-    <div class="stars-layer stars-lg"></div>
-    <div class="aurora-glow aurora-1"></div>
-    <div class="aurora-glow aurora-2"></div>
+  <div class="video-backdrop" data-wallpapers="${wallpapersJson}" aria-hidden="true">
+    <video id="bgVideo" class="bg-video" autoplay muted loop playsinline preload="auto">
+      <source src="${escapeAttr(wallpapers[0].src)}" type="video/mp4" />
+    </video>
+    <div class="bg-scrim"></div>
   </div>
 
   <div class="reading-progress" id="readingProgress" aria-hidden="true"></div>
@@ -344,7 +319,7 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
   <header class="site-header">
     <div class="header-shell">
       <a class="brand" href="/">
-        <span class="brand-seal" aria-hidden="true">${escapeHtml(config.avatarText || "随")}</span>
+        <span class="brand-seal" aria-hidden="true"><span class="art-sui">${escapeHtml(config.avatarText || "随")}</span></span>
         <span class="brand-name">${escapeHtml(config.title)}</span>
       </a>
 
@@ -358,36 +333,14 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
       </nav>
 
       <div class="header-actions">
+        <button type="button" class="scene-switch-btn" id="wallpaperSwitchBtn" title="切换动态风景壁纸" aria-label="切换动态风景壁纸">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9z"/></svg>
+          <span id="wallpaperLabel">${escapeHtml(wallpapers[0].label)}</span>
+        </button>
+
         <button type="button" class="icon-btn" id="searchOpenBtn" aria-label="站内搜索" title="搜索 (/)">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
           <span class="kbd-hint">/</span>
-        </button>
-
-        <div class="hue-picker-wrap">
-          <button type="button" class="icon-btn" id="hueToggleBtn" aria-label="自定义主题色" aria-expanded="false" title="自定义主题色相">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-          </button>
-          <div class="hue-popover glass-card" id="huePopover" hidden>
-            <div class="hue-popover-head">
-              <span>主题色相</span>
-              <span class="hue-value-badge"><span id="hueValueText">${defaultHue}</span>°</span>
-              <button type="button" class="hue-reset-btn" id="hueResetBtn" data-default-hue="${defaultHue}">重置</button>
-            </div>
-            <input type="range" id="hueSlider" class="hue-slider" min="0" max="360" value="${defaultHue}" aria-label="主题色相角度" />
-            <div class="hue-presets">
-              <button type="button" class="hue-swatch" data-hue-preset="215" style="--swatch-hue:215" title="星辰蓝"></button>
-              <button type="button" class="hue-swatch" data-hue-preset="185" style="--swatch-hue:185" title="初音青"></button>
-              <button type="button" class="hue-swatch" data-hue-preset="268" style="--swatch-hue:268" title="幻梦紫"></button>
-              <button type="button" class="hue-swatch" data-hue-preset="338" style="--swatch-hue:338" title="樱花粉"></button>
-              <button type="button" class="hue-swatch" data-hue-preset="32" style="--swatch-hue:32" title="暖咖橙"></button>
-              <button type="button" class="hue-swatch" data-hue-preset="155" style="--swatch-hue:155" title="森野绿"></button>
-            </div>
-          </div>
-        </div>
-
-        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="切换明暗主题" title="切换星夜 / 晴空模式">
-          <svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
       </div>
     </div>
@@ -415,6 +368,94 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
       </div>
     </div>
   </footer>
+
+  <!-- Floating Right-Side LED Dot-Matrix Particle Clock -->
+  <aside class="floating-clock-dock" id="floatingClockDock" aria-label="悬浮 LED 点阵时钟">
+    <button type="button" class="floating-dock-pill glass-card" id="clockExpandBtn" hidden aria-label="展开 LED 点阵时钟">
+      <span class="pill-led-dot" aria-hidden="true"></span>
+      <span id="clockMiniText">--:--</span>
+    </button>
+    <div class="glass-card floating-clock-card" id="floatingClockCard">
+      <div class="floating-clock-head" id="clockDragHandle" title="按住可拖动位置">
+        <div class="clock-head-left">
+          <span class="pill-led-dot" aria-hidden="true"></span>
+          <span class="card-label">LED CLOCK</span>
+        </div>
+        <div class="clock-head-right">
+          <span class="clock-greeting" id="clockGreeting">你好呀</span>
+          <button type="button" class="dock-mini-btn" id="clockCollapseBtn" aria-label="收起时钟" title="收起至右侧">—</button>
+        </div>
+      </div>
+      <div class="matrix-clock-stage" title="点击时钟绽放彩色粒子 ✨">
+        <canvas id="matrixClockCanvas" class="matrix-clock-canvas" role="img" aria-label="实时 LED 点阵数字时钟"></canvas>
+      </div>
+      <div class="clock-foot">
+        <span class="clock-date" id="liveDate">----.--.--</span>
+        <span class="clock-tip">点一下绽放粒子 ✨</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Floating Bottom-Left Glass Music Player -->
+  <aside class="music-dock" id="musicDock" data-tracks="${tracksJson}" aria-label="音乐播放器">
+    <button type="button" class="music-mini-pill glass-card" id="musicExpandBtn" hidden aria-label="展开音乐播放器" title="展开音乐播放器">
+      <span class="mini-disc" aria-hidden="true"><span class="art-sui">随</span></span>
+      <span class="mini-track-name" id="musicMiniTitle">${escapeHtml(firstTrack.title)}</span>
+    </button>
+
+    <div class="glass-card music-card" id="musicCard">
+      <div class="music-playlist" id="musicPlaylist" hidden>
+        ${tracks
+          .map(
+            (t, idx) =>
+              `<button type="button" class="playlist-row${idx === 0 ? " is-active" : ""}" data-track-index="${idx}"><span class="pl-idx">0${idx + 1}</span><span class="pl-title">${escapeHtml(t.title)}</span><span class="pl-sub">${escapeHtml(t.subtitle || "")}</span></button>`
+          )
+          .join("\n        ")}
+      </div>
+
+      <div class="music-main-row">
+        <div class="music-disc" id="musicDisc" aria-hidden="true">
+          <span class="disc-core"><span class="art-sui">${escapeHtml(config.avatarText || "随")}</span></span>
+        </div>
+
+        <div class="music-info">
+          <div class="music-title-row">
+            <span class="music-title" id="musicTitle">${escapeHtml(firstTrack.title)}</span>
+            <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+          <div class="music-sub" id="musicSub">${escapeHtml(firstTrack.subtitle || "轻音乐")}</div>
+        </div>
+
+        <div class="music-controls">
+          <button type="button" class="m-btn" id="musicPrevBtn" aria-label="上一首" title="上一首">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button type="button" class="m-btn m-btn-play" id="musicPlayBtn" aria-label="播放或暂停" title="播放 / 暂停">
+            <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <button type="button" class="m-btn" id="musicNextBtn" aria-label="下一首" title="下一首">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="music-progress-row">
+        <span class="music-time" id="musicCurrentTime">0:00</span>
+        <input type="range" class="music-seek" id="musicSeek" min="0" max="100" value="0" step="0.1" aria-label="播放进度" />
+        <span class="music-time" id="musicDuration">0:00</span>
+        <button type="button" class="m-tool-btn" id="musicMuteBtn" aria-label="静音切换" title="静音">
+          <svg class="icon-vol-on" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <svg class="icon-vol-off" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button type="button" class="m-tool-btn" id="musicListBtn" aria-label="播放列表" title="曲目列表">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="17" x2="12" y2="17"/></svg>
+        </button>
+        <button type="button" class="m-tool-btn" id="musicCollapseBtn" aria-label="收起播放器" title="收起">—</button>
+      </div>
+    </div>
+    <audio id="bgAudio" preload="metadata"></audio>
+  </aside>
 
   <div class="search-modal" id="searchModal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="站内搜索">
     <div class="search-backdrop" data-close-search></div>
@@ -490,14 +531,13 @@ function renderHomePage(config, posts, stats) {
   <section class="hero-section">
     <div class="container">
       <div class="glass-card hero-banner">
-        <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
-        <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
+        <div class="hero-sunbeam" aria-hidden="true"></div>
         <div class="hero-inner">
           <div class="hero-kicker">
             <span class="kicker-dot" aria-hidden="true"></span>
-            <span>STARLIGHT SPACE · ${escapeHtml(config.title.toUpperCase())}</span>
+            <span>SUMMER BREEZE · ${escapeHtml(config.title.toUpperCase())}</span>
           </div>
-          <h1 class="hero-title">你好，欢迎来到 <span class="hero-accent">${escapeHtml(config.title)}</span> 的小窝</h1>
+          <h1 class="hero-title">你好，欢迎来到 <span class="hero-accent">${escapeHtml(config.title)}</span> 的清风小窝</h1>
           <p class="hero-typewriter" data-typewriter="${taglinesJson}">
             <span class="typewriter-text">${escapeHtml((config.taglines && config.taglines[0]) || config.subtitle)}</span><span class="typewriter-cursor" aria-hidden="true"></span>
           </p>
@@ -923,7 +963,7 @@ function renderNotFoundPage(config) {
     <div class="container container-narrow">
       <div class="glass-card not-found">
         <div class="not-found-code">404</div>
-        <h1>这颗星球暂时无人居住</h1>
+        <h1>这阵风吹向了未知的角落</h1>
         <p>你访问的链接可能已经移动或不存在，可以回到首页或按 <code>/</code> 搜一下。</p>
         <div class="led-nav-row" style="justify-content:center; margin-top: 1.5rem;">
           <a class="led-btn led-notes" href="/">回到首页</a>
@@ -941,35 +981,6 @@ function renderNotFoundPage(config) {
     content,
     canonicalPath: "/404.html",
   });
-}
-
-function renderRss(config, posts) {
-  const base = config.siteUrl.replace(/\/$/, "");
-  const items = posts
-    .slice(0, 30)
-    .map(
-      (post) => `    <item>
-      <title>${escapeHtml(post.title)}</title>
-      <link>${escapeHtml(base + post.url)}</link>
-      <guid isPermaLink="true">${escapeHtml(base + post.url)}</guid>
-      <pubDate>${escapeHtml(toRfc822(post.date))}</pubDate>
-      <category>${escapeHtml(post.categoryLabel)}</category>
-      <description>${escapeHtml(post.summary)}</description>
-    </item>`
-    )
-    .join("\n");
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
-  <channel>
-    <title>${escapeHtml(config.title)}</title>
-    <link>${escapeHtml(base)}/</link>
-    <description>${escapeHtml(config.description)}</description>
-    <language>${escapeHtml(config.language || "zh-CN")}</language>
-    <lastBuildDate>${escapeHtml(new Date().toUTCString())}</lastBuildDate>
-${items}
-  </channel>
-</rss>`;
 }
 
 function renderSitemap(config, posts) {
@@ -1042,7 +1053,7 @@ export function buildSite() {
     writeOut(`posts/${post.fileSlug}/index.html`, renderPostPage(config, post, older, newer));
   }
 
-  // Search index, RSS, Sitemap, .nojekyll
+  // Search index, Sitemap, .nojekyll (no RSS feed)
   const searchIndex = posts.map((p) => ({
     title: p.title,
     url: p.url,
@@ -1054,7 +1065,6 @@ export function buildSite() {
     excerpt: p.plain.slice(0, 400),
   }));
   writeOut("search-index.json", JSON.stringify(searchIndex));
-  writeOut("feed.xml", renderRss(config, posts));
   writeOut("sitemap.xml", renderSitemap(config, posts));
   writeOut(".nojekyll", "");
 

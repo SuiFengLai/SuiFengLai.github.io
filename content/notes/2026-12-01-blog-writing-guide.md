@@ -41,8 +41,8 @@ npm run dev
 
 ### 待办清单
 
-- [x] 支持亮暗双色切换与星夜毛玻璃背景
-- [x] 支持右上角实时滑动调节主题色相
+- [x] 清风森绿固定主题 + 双动态风景视频背景切换
+- [x] 右侧悬浮 LED 点阵粒子时钟 + 左下角悬浮音乐播放器
 - [x] 支持全文即时搜索（按 `/` 或 `⌘K`）
 - [ ] 持续写下更多日常、笔记与思考
 
@@ -59,4 +59,4 @@ $$
 打开根目录的 `site.config.json`，即可随时修改：
 1. 站点名称、个人简介、状态文案与社交链接
 2. 首页打字机轮播标语（`taglines`）与一言池（`quotes`）
-3. 默认主题（`dark` / `light`）、默认色相角度（`defaultHue`），以及上传 `public/avatar.jpg` 后配置 `"avatarImage": "/avatar.jpg"` 替换头像。
+3. 背景视频列表（`wallpapers`）与音乐歌单（`music`），以及上传 `public/avatar.jpg` 后配置 `"avatarImage": "/avatar.jpg"` 替换头像。

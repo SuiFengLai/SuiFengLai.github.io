@@ -1,57 +1,72 @@
 {
   "title": "SuiFengLai",
-  "subtitle": "星光下的日常、笔记与思考",
-  "description": "记录生活日常、学习笔记与随想思考的个人星夜小窝。",
+  "subtitle": "清风、日光下的日常、笔记与思考",
+  "description": "记录生活日常、学习笔记与随想思考的个人清风小窝。",
   "author": "SuiFengLai",
   "avatarText": "随",
-  "avatarBackText": "保持好奇，慢慢发光 ✨",
-  "statusText": "探索与记录中",
+  "avatarBackText": "随风而来，慢慢发光 ✨",
+  "statusText": "随风记录中",
   "bio": "你好，我是 SuiFengLai。这里是我的个人小窝，用来安放生活里的日常碎片、学习与折腾留下的笔记，以及偶尔停下来写下的思考。",
-  "defaultTheme": "dark",
-  "defaultHue": 215,
   "siteUrl": "https://suifenglai.github.io",
   "language": "zh-CN",
+  "wallpapers": [
+    {
+      "id": "tyndall",
+      "label": "丁达尔光",
+      "src": "/media/bg-tyndall.mp4"
+    },
+    {
+      "id": "lone-tree",
+      "label": "孤树晴云",
+      "src": "/media/bg-lone-tree.mp4"
+    }
+  ],
+  "music": [
+    {
+      "title": "Summer",
+      "subtitle": "夏日旋律",
+      "src": "/media/summer.m4a"
+    },
+    {
+      "title": "起风了",
+      "subtitle": "随风小调",
+      "src": "/media/qifengle.mp3"
+    }
+  ],
   "taglines": [
     "记录日常烟火、学习笔记与慢下来的思考。",
-    "在星光与代码之间，搭一处属于自己的数字小窝。",
+    "在晴空与树影之间，搭一处属于自己的数字小窝。",
     "把路过的风、读过的书和想通的事留在这里。"
   ],
   "quotes": [
-    { "text": "凡是过往，皆为序章；慢一点写，反而走得更远。", "from": "随记" },
-    { "text": "生活不是等待风暴过去，而是学会在雨中起舞。", "from": "日常摘录" },
+    { "text": "起风的时候，把日常和思考都留给晴朗的夏天。", "from": "随记" },
+    { "text": "慢慢来，比较快；认真生活本身就已经很了不起了。", "from": "日常摘录" },
     { "text": "把复杂的问题写清楚，本身就是理解它的开始。", "from": "笔记心得" },
-    { "text": "抬头看星河的人，脚下也一定有自己的路。", "from": "星夜小记" },
+    { "text": "风吹过树梢，阳光落在纸页上，一切都刚刚好。", "from": "清风小记" },
     { "text": "保持记录的习惯，未来某天翻看时都会闪闪发光。", "from": "致自己" }
   ],
   "social": [
     {
       "label": "GitHub",
       "url": "https://github.com/SuiFengLai"
-    },
-    {
-      "label": "RSS",
-      "url": "/feed.xml"
     }
   ],
   "categories": {
     "daily": {
       "label": "日常",
       "en": "Daily",
-      "description": "生活片段、随手记录与当下心情，不必宏大，贵在真实。",
-      "hue": 35
+      "description": "生活片段、随手记录与当下心情，不必宏大，贵在真实。"
     },
     "notes": {
       "label": "笔记",
       "en": "Notes",
-      "description": "学习整理、技术备忘、读书摘录与可复用的方法沉淀。",
-      "hue": 172
+      "description": "学习整理、技术备忘、读书摘录与可复用的方法沉淀。"
     },
     "thoughts": {
       "label": "思考",
       "en": "Thoughts",
-      "description": "慢下来的长文随笔、观点推演、阶段复盘与自我对话。",
-      "hue": 272
+      "description": "慢下来的长文随笔、观点推演、阶段复盘与自我对话。"
     }
   },
-  "footerNote": "愿每一次路过，都能在这里遇见一点光。"
+  "footerNote": "愿每一次微风拂过，都能在这里遇见一点温柔的光。"
 }
