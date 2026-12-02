@@ -228,11 +228,16 @@ function renderSidebar(config, posts, stats, activeNav = "") {
 
     <div class="glass-card clock-card">
       <div class="clock-head">
-        <span class="card-label">LOCAL TIME</span>
+        <span class="card-label">DOT MATRIX CLOCK</span>
         <span class="clock-greeting" id="clockGreeting">你好呀</span>
       </div>
-      <div class="clock-digits" id="liveClock">--:--:--</div>
-      <div class="clock-date" id="liveDate">----.--.--</div>
+      <div class="matrix-clock-stage" title="点击触发粒子绽放 ✨">
+        <canvas id="matrixClockCanvas" class="matrix-clock-canvas" role="img" aria-label="实时点阵数字时钟"></canvas>
+      </div>
+      <div class="clock-foot">
+        <span class="clock-date" id="liveDate">----.--.--</span>
+        <span class="clock-tip">点一下试试 ✨</span>
+      </div>
     </div>
 
     <div class="glass-card nav-widget-card">
