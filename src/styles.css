@@ -288,6 +288,12 @@ img {
   text-shadow: 0 0 14px rgba(255, 215, 106, 0.92), 0 0 24px rgba(255, 196, 60, 0.48);
 }
 
+.nav-search-btn {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .nav-link:hover::after,
 .nav-link.is-active::after,
 .inline-link:hover::after {

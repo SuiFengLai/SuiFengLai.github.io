@@ -397,14 +397,11 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
               `<a class="nav-link${activeNav === item.key ? " is-active" : ""}" data-nav-key="${item.key}" href="${item.href}">${renderNavIconSvg(item.key)}<span>${escapeHtml(item.label)}</span></a>`
           )
           .join("\n        ")}
-      </nav>
-
-      <div class="header-actions">
-        <button type="button" class="ui-icon-btn" id="searchOpenBtn" aria-label="站内搜索" title="搜索 (/)">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-          <span class="kbd-hint">/</span>
+        <button type="button" class="nav-link nav-search-btn" id="searchOpenBtn" aria-label="站内搜索" title="站内搜索 (/)">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="nav-icon" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          <span>搜索</span>
         </button>
-      </div>
+      </nav>
     </div>
   </header>
 
