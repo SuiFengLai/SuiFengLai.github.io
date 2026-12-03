@@ -189,20 +189,20 @@ img {
 }
 
 .header-shell {
-  max-width: 1100px;
+  max-width: 1120px;
   margin: 0 auto;
-  height: 62px;
+  height: 70px;
   padding: 0 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 18px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
   transition: opacity var(--motion-fast) ease;
 }
@@ -213,24 +213,24 @@ img {
 
 /* Freestanding upright artistic "随" + Brand Name in Vivid Fluorescent Gold */
 .brand-sui {
-  font-size: 30px;
+  font-size: 38px;
   color: var(--accent);
-  text-shadow: 0 0 12px rgba(255, 215, 106, 0.78), 0.06rem 0.06rem 0.22rem rgba(255, 196, 60, 0.6);
+  text-shadow: 0 0 14px rgba(255, 215, 106, 0.8), 0.07rem 0.07rem 0.24rem rgba(255, 196, 60, 0.62);
 }
 
 .brand-name {
   font-family: var(--font-serif);
-  font-size: 17.5px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: var(--accent);
-  text-shadow: 0 0 12px rgba(255, 215, 106, 0.68), 0.06rem 0.06rem 0.2rem rgba(255, 196, 60, 0.5);
+  text-shadow: 0 0 13px rgba(255, 215, 106, 0.72), 0.07rem 0.07rem 0.22rem rgba(255, 196, 60, 0.54);
 }
 
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 24px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -238,17 +238,17 @@ img {
   display: none;
 }
 
-/* Stalux-style Fluorescent Glow Navigation Links with Lucide Icons */
+/* Stalux-style Fluorescent Glow Navigation Links with Lucide Icons (~1.26em matching Stalux 1.3em) */
 .nav-link {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   padding: 6px 3px;
-  font-size: 15px;
+  font-size: 19.5px;
   font-weight: 600;
   color: #ffffff;
-  text-shadow: 0 0 9px rgba(255, 215, 106, 0.52), 0.06rem 0.06rem 0.18rem rgba(255, 215, 106, 0.48);
+  text-shadow: 0 0 10px rgba(255, 215, 106, 0.56), 0.07rem 0.07rem 0.2rem rgba(255, 215, 106, 0.5);
   white-space: nowrap;
   transition: color var(--motion-fast) ease, text-shadow var(--motion-fast) ease;
 }
@@ -578,11 +578,11 @@ img {
   min-width: 0;
 }
 
-/* Open Unboxed Author Profile (legible over bright left clouds via subtle ink shadow) */
+/* Frosted Ocean-Glass Author Profile Card (prevents bright left clouds from washing out text) */
 .author-profile {
-  padding: 10px 8px 6px;
+  padding: 24px 20px 18px;
   text-align: center;
-  text-shadow: 0 2px 12px rgba(8, 14, 24, 0.68);
+  background: rgba(18, 30, 48, 0.66);
 }
 
 .author-sui-mark {
@@ -2323,6 +2323,14 @@ img {
   }
 }
 
+@media (max-width: 1100px) {
+  .brand-sui { font-size: 32px; }
+  .brand-name { font-size: 19px; }
+  .site-nav { gap: 16px; }
+  .nav-link { font-size: 16.5px; }
+  .nav-icon { width: 17px; height: 17px; }
+}
+
 @media (max-width: 960px) {
   .blog-shell,
   .post-layout-with-toc { grid-template-columns: minmax(0, 1fr); }
@@ -2333,7 +2341,9 @@ img {
 
 @media (max-width: 720px) {
   .header-shell { height: auto; flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
-  .site-nav { order: 3; width: 100%; gap: 16px; padding-top: 6px; border-top: 1px solid var(--border-subtle); }
+  .site-nav { order: 3; width: 100%; gap: 14px; padding-top: 6px; border-top: 1px solid var(--border-subtle); }
+  .nav-link { font-size: 15px; }
+  .nav-icon { width: 16px; height: 16px; }
   .kbd-hint { display: none; }
   .container { padding: 0 14px; }
   .hero-banner { padding: 24px 18px 20px; }
