@@ -253,6 +253,52 @@ function renderSidebar(config, posts, stats, activeNav = "") {
       </div>
     </div>
 
+    <section class="surface-card weather-card" data-weather-widget aria-label="实时天气">
+      <div class="weather-glow" aria-hidden="true"></div>
+      <div class="weather-picker" data-weather-picker hidden>
+        <div class="weather-picker-head">
+          <div>
+            <p class="weather-picker-title">选择天气城市</p>
+            <p class="weather-picker-sub">搜索后将保存到当前浏览器</p>
+          </div>
+          <button type="button" class="weather-picker-close" data-weather-close aria-label="关闭城市选择">×</button>
+        </div>
+        <form class="weather-search-form" data-weather-form>
+          <input type="search" class="weather-search-input" data-weather-input placeholder="例如：杭州、深圳、北京" autocomplete="off" />
+          <button type="submit" class="weather-search-btn" data-weather-submit>搜索</button>
+        </form>
+        <div class="weather-search-results" data-weather-results></div>
+        <button type="button" class="weather-reset-btn" data-weather-reset>↻ 恢复自动定位</button>
+      </div>
+
+      <div class="weather-content" data-weather-body>
+        <div class="weather-skeleton" aria-busy="true" aria-label="天气信息正在加载">
+          <div class="ws-row">
+            <span class="ws-bar ws-w-20"></span>
+            <span class="ws-bar ws-w-14"></span>
+          </div>
+          <div class="ws-hero">
+            <div>
+              <span class="ws-bar ws-temp"></span>
+              <span class="ws-bar ws-w-24"></span>
+            </div>
+            <span class="ws-circle"></span>
+          </div>
+          <div class="ws-hourly">
+            <span class="ws-tile"></span>
+            <span class="ws-tile"></span>
+            <span class="ws-tile"></span>
+            <span class="ws-tile"></span>
+          </div>
+          <div class="ws-metrics">
+            <span class="ws-metric"></span>
+            <span class="ws-metric"></span>
+            <span class="ws-metric"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <div class="surface-card nav-widget-card">
       <div class="widget-title">栏目</div>
       <div class="cat-list">

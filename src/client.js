@@ -163,10 +163,10 @@
     ];
 
     const BALL_COLORS = [
-      "#CDBBFF",
-      "#9AC8F5",
+      "#FFD76A",
+      "#7DD3FC",
+      "#FFA69E",
       "#33B5E5",
-      "#AA66CC",
       "#99CC00",
       "#FFBB33",
       "#FF8800",
@@ -361,8 +361,8 @@
           ctx.beginPath();
           ctx.arc(cx, cy, radius, 0, Math.PI * 2);
           if (matrix[r][c] === 1) {
-            ctx.fillStyle = "#CDBBFF";
-            ctx.shadowColor = "rgba(205, 187, 255, 0.65)";
+            ctx.fillStyle = "#FFD76A";
+            ctx.shadowColor = "rgba(255, 215, 106, 0.72)";
             ctx.shadowBlur = 5;
             ctx.fill();
             ctx.shadowBlur = 0;
@@ -634,6 +634,386 @@
   }
 
   // =========================================================================
+  // 2.5 aibrium.cn-Style Geolocation Weather Module (4-Tier Location + Open-Meteo)
+  // =========================================================================
+  const WEATHER_LOC_KEY = "suifenglai:weather-location";
+  const WEATHER_CACHE_KEY = "suifenglai:weather-cache";
+  const DEFAULT_WEATHER_LOC = { name: "上海市", latitude: 31.2304, longitude: 121.4737, source: "default" };
+  const SOURCE_LABELS = { gps: "精确定位", ip: "网络定位", manual: "手动位置", default: "默认位置" };
+  let memoryWeather = null;
+  let weatherFetchPromise = null;
+
+  function mapWeatherCode(code) {
+    if (code === 0) return { label: "晴朗", icon: "sun" };
+    if (code === 1 || code === 2) return { label: "局部多云", icon: "cloud-sun" };
+    if (code === 3) return { label: "阴天", icon: "cloud" };
+    if (code === 45 || code === 48) return { label: "有雾", icon: "fog" };
+    if (code >= 51 && code <= 57) return { label: "毛毛雨", icon: "drizzle" };
+    if (code === 61 || code === 80) return { label: "小雨", icon: "rain" };
+    if (code === 63 || code === 81) return { label: "中雨", icon: "rain" };
+    if (code === 65 || code === 82) return { label: "大雨", icon: "rain" };
+    if (code === 66 || code === 67) return { label: "冻雨", icon: "rain" };
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "降雪", icon: "snow" };
+    if (code >= 95) return { label: "雷暴", icon: "storm" };
+    return { label: "多云", icon: "cloud" };
+  }
+
+  function renderWeatherIconSvg(kind, isDay, size = 38) {
+    const k = kind === "sun" && !isDay ? "moon" : kind === "cloud-sun" && !isDay ? "cloud-moon" : kind;
+    const base = `viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"`;
+    switch (k) {
+      case "sun":
+        return `<svg ${base}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+      case "moon":
+        return `<svg ${base}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+      case "cloud-sun":
+        return `<svg ${base}><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></svg>`;
+      case "cloud-moon":
+        return `<svg ${base}><path d="M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z"/><path d="M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36"/></svg>`;
+      case "fog":
+        return `<svg ${base}><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 17H7M17 21H9"/></svg>`;
+      case "drizzle":
+        return `<svg ${base}><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 19v1M8 14v1M16 19v1M16 14v1M12 21v1M12 16v1"/></svg>`;
+      case "rain":
+        return `<svg ${base}><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6M8 14v6M12 16v6"/></svg>`;
+      case "snow":
+        return `<svg ${base}><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M8 15h.01M8 19h.01M12 17h.01M12 21h.01M16 15h.01M16 19h.01"/></svg>`;
+      case "storm":
+        return `<svg ${base}><path d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/><path d="m13 12-3 5h4l-3 5"/></svg>`;
+      default:
+        return `<svg ${base}><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`;
+    }
+  }
+
+  async function fetchJsonWithTimeout(url, ms = 8000) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: ac.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function reverseGeocode(coords, source) {
+    const qs = new URLSearchParams({ localityLanguage: "zh" });
+    if (coords) {
+      qs.set("latitude", String(coords.latitude));
+      qs.set("longitude", String(coords.longitude));
+    }
+    const d = await fetchJsonWithTimeout(`https://api.bigdatacloud.net/data/reverse-geocode-client?${qs.toString()}`);
+    const lat = Number(d.latitude);
+    const lon = Number(d.longitude);
+    const name = [d.city, d.locality, d.principalSubdivision].find((s) => typeof s === "string" && s.trim().length > 0)?.trim();
+    if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("Incomplete geocode");
+    return { name, latitude: lat, longitude: lon, source };
+  }
+
+  async function resolveWeatherLocation() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(WEATHER_LOC_KEY) || "null");
+      if (saved && saved.name && Number.isFinite(saved.latitude) && Number.isFinite(saved.longitude)) {
+        return { ...saved, source: "manual" };
+      }
+    } catch {}
+
+    // 1. Browser GPS geolocation (if permitted within 6.5s)
+    const gpsCoords = await new Promise((resolve) => {
+      if (!("geolocation" in navigator)) return resolve(null);
+      let done = false;
+      const finish = (val) => {
+        if (!done) {
+          done = true;
+          clearTimeout(t);
+          resolve(val);
+        }
+      };
+      const t = setTimeout(() => finish(null), 6500);
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => finish({ latitude: coords.latitude, longitude: coords.longitude }),
+        () => finish(null),
+        { enableHighAccuracy: false, timeout: 6500, maximumAge: 1800000 }
+      );
+    });
+
+    if (gpsCoords) {
+      try {
+        return await reverseGeocode(gpsCoords, "gps");
+      } catch {
+        return { name: "当前位置", latitude: gpsCoords.latitude, longitude: gpsCoords.longitude, source: "gps" };
+      }
+    }
+
+    // 2. Network IP geolocation (BigDataCloud -> ip.sb -> ipinfo)
+    try {
+      return await reverseGeocode(null, "ip");
+    } catch {}
+    try {
+      const sb = await fetchJsonWithTimeout("https://api.ip.sb/geoip", 6000);
+      if (sb && sb.city && Number.isFinite(sb.latitude) && Number.isFinite(sb.longitude)) {
+        return { name: String(sb.city), latitude: sb.latitude, longitude: sb.longitude, source: "ip" };
+      }
+    } catch {}
+    try {
+      const info = await fetchJsonWithTimeout("https://ipinfo.io/json", 6000);
+      if (info && info.city && typeof info.loc === "string") {
+        const [lat, lon] = info.loc.split(",").map(Number);
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          return { name: String(info.city), latitude: lat, longitude: lon, source: "ip" };
+        }
+      }
+    } catch {}
+
+    // 3. Default city fallback
+    return DEFAULT_WEATHER_LOC;
+  }
+
+  async function loadWeatherData(force = false) {
+    const savedLocRaw = (() => { try { return localStorage.getItem(WEATHER_LOC_KEY); } catch { return null; } })();
+    if (!force && memoryWeather && Date.now() - memoryWeather.savedAt < 900000 && memoryWeather.savedLocRaw === savedLocRaw) {
+      return memoryWeather.weather;
+    }
+    if (!force) {
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(WEATHER_CACHE_KEY) || "null");
+        if (cached && Date.now() - cached.savedAt < 900000 && cached.savedLocation === savedLocRaw && cached.weather) {
+          memoryWeather = { savedAt: cached.savedAt, savedLocRaw, weather: cached.weather };
+          return cached.weather;
+        }
+      } catch {}
+    }
+    if (weatherFetchPromise && !force) return weatherFetchPromise;
+
+    weatherFetchPromise = (async () => {
+      const loc = await resolveWeatherLocation();
+      const qs = new URLSearchParams({
+        latitude: loc.latitude.toFixed(4),
+        longitude: loc.longitude.toFixed(4),
+        current: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day",
+        hourly: "temperature_2m,weather_code,precipitation_probability,is_day",
+        daily: "temperature_2m_max,temperature_2m_min",
+        timezone: "auto",
+        forecast_days: "2",
+      });
+      const data = await fetchJsonWithTimeout(`https://api.open-meteo.com/v1/forecast?${qs.toString()}`, 9000);
+      if (!data.current || !data.hourly || !data.daily) throw new Error("Incomplete weather data");
+
+      const cond = mapWeatherCode(data.current.weather_code);
+      const curHourKey = `${String(data.current.time).slice(0, 13)}:00`;
+      const curIdx = data.hourly.time.indexOf(curHourKey);
+      const upcoming = data.hourly.time
+        .map((t, i) => ({ time: t, index: i }))
+        .filter((item) => item.time > curHourKey)
+        .slice(0, 4);
+
+      const hourly = [
+        {
+          time: "现在",
+          isNow: true,
+          temperature: Math.round(data.current.temperature_2m),
+          pop: Math.round((curIdx >= 0 ? data.hourly.precipitation_probability?.[curIdx] : 0) ?? 0),
+          isDay: data.current.is_day === 1,
+          ...cond,
+        },
+        ...upcoming.map(({ time, index }) => ({
+          time: `${time.slice(11, 13)}时`,
+          isNow: false,
+          temperature: Math.round(data.hourly.temperature_2m[index]),
+          pop: Math.round(data.hourly.precipitation_probability?.[index] ?? 0),
+          isDay: data.hourly.is_day?.[index] === 1,
+          ...mapWeatherCode(data.hourly.weather_code[index]),
+        })),
+      ];
+
+      const weather = {
+        city: loc.name,
+        source: loc.source,
+        temperature: Math.round(data.current.temperature_2m),
+        apparent: Math.round(data.current.apparent_temperature),
+        humidity: Math.round(data.current.relative_humidity_2m),
+        windSpeed: Math.round(data.current.wind_speed_10m),
+        high: Math.round(data.daily.temperature_2m_max[0]),
+        low: Math.round(data.daily.temperature_2m_min[0]),
+        isDay: data.current.is_day === 1,
+        label: cond.label,
+        icon: cond.icon,
+        hourly,
+      };
+
+      const savedAt = Date.now();
+      memoryWeather = { savedAt, savedLocRaw, weather };
+      try {
+        sessionStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ savedAt, savedLocation: savedLocRaw, weather }));
+      } catch {}
+      return weather;
+    })().finally(() => {
+      weatherFetchPromise = null;
+    });
+
+    return weatherFetchPromise;
+  }
+
+  function renderWeatherMarkup(w) {
+    const pinIcon =
+      w.source === "gps"
+        ? '<svg class="weather-pin-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>'
+        : '<svg class="weather-pin-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+
+    return `
+      <header class="weather-head">
+        <div class="weather-city-wrap">
+          ${pinIcon}
+          <h3 class="weather-city">${escapeHtml(w.city)}</h3>
+        </div>
+        <button type="button" class="weather-source-btn" data-weather-open title="切换或搜索城市">
+          <span>${escapeHtml(SOURCE_LABELS[w.source] || "自动定位")}</span>
+          <span>▾</span>
+        </button>
+      </header>
+      <div class="weather-hero">
+        <div>
+          <div class="weather-temp-row">
+            <span class="weather-temp-num">${w.temperature}</span>
+            <span class="weather-temp-unit">°</span>
+          </div>
+          <p class="weather-cond">${escapeHtml(w.label)}</p>
+          <p class="weather-range">最高 ${w.high}° · 最低 ${w.low}°</p>
+        </div>
+        <div class="weather-icon-badge">${renderWeatherIconSvg(w.icon, w.isDay, 38)}</div>
+      </div>
+      <div class="weather-hourly-wrap">
+        <p class="weather-sub-label">逐小时预报</p>
+        <div class="weather-hourly-strip">
+          ${w.hourly
+            .map(
+              (h) => `<div class="weather-hour-tile${h.isNow ? " is-now" : ""}">
+            <span class="weather-hour-time">${escapeHtml(h.time)}</span>
+            <span class="weather-hour-icon">${renderWeatherIconSvg(h.icon, h.isDay, 16)}</span>
+            <span class="weather-hour-temp">${h.temperature}°</span>
+            <span class="weather-hour-pop">${h.pop >= 20 ? `${h.pop}%` : ""}</span>
+          </div>`
+            )
+            .join("")}
+        </div>
+      </div>
+      <div class="weather-metrics">
+        <div class="weather-metric">
+          <div class="weather-metric-head"><span>体感</span></div>
+          <p class="weather-metric-val">${w.apparent}°</p>
+        </div>
+        <div class="weather-metric">
+          <div class="weather-metric-head"><span>湿度</span></div>
+          <p class="weather-metric-val">${w.humidity}%</p>
+        </div>
+        <div class="weather-metric">
+          <div class="weather-metric-head"><span>风速</span></div>
+          <p class="weather-metric-val">${w.windSpeed} km/h</p>
+        </div>
+      </div>`;
+  }
+
+  function initWeatherWidgets(container) {
+    const widget = container.querySelector("[data-weather-widget]");
+    if (!widget) return;
+
+    const bodyEl = widget.querySelector("[data-weather-body]");
+    const pickerEl = widget.querySelector("[data-weather-picker]");
+    const closeBtn = widget.querySelector("[data-weather-close]");
+    const formEl = widget.querySelector("[data-weather-form]");
+    const inputEl = widget.querySelector("[data-weather-input]");
+    const submitBtn = widget.querySelector("[data-weather-submit]");
+    const resultsEl = widget.querySelector("[data-weather-results]");
+    const resetBtn = widget.querySelector("[data-weather-reset]");
+
+    const paint = async (force = false) => {
+      try {
+        const w = await loadWeatherData(force);
+        if (!document.body.contains(widget)) return;
+        bodyEl.innerHTML = renderWeatherMarkup(w);
+        const openBtn = bodyEl.querySelector("[data-weather-open]");
+        if (openBtn && pickerEl) {
+          openBtn.addEventListener("click", () => {
+            pickerEl.hidden = false;
+            setTimeout(() => inputEl && inputEl.focus(), 20);
+          });
+        }
+      } catch {
+        if (!document.body.contains(widget)) return;
+        bodyEl.innerHTML = `<div class="weather-search-msg">天气暂时加载失败<br/><button type="button" class="weather-reset-btn" data-weather-retry>点击重试</button></div>`;
+        const retryBtn = bodyEl.querySelector("[data-weather-retry]");
+        if (retryBtn) retryBtn.addEventListener("click", () => paint(true));
+      }
+    };
+
+    if (closeBtn && pickerEl) {
+      closeBtn.addEventListener("click", () => { pickerEl.hidden = true; });
+    }
+
+    if (resetBtn && pickerEl) {
+      resetBtn.addEventListener("click", () => {
+        try {
+          localStorage.removeItem(WEATHER_LOC_KEY);
+          sessionStorage.removeItem(WEATHER_CACHE_KEY);
+        } catch {}
+        memoryWeather = null;
+        pickerEl.hidden = true;
+        if (resultsEl) resultsEl.innerHTML = "";
+        if (inputEl) inputEl.value = "";
+        paint(true);
+      });
+    }
+
+    if (formEl && inputEl && resultsEl) {
+      formEl.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const q = inputEl.value.trim();
+        if (!q) return;
+        if (submitBtn) submitBtn.disabled = true;
+        resultsEl.innerHTML = '<p class="weather-search-msg">搜索城市中…</p>';
+        try {
+          const qs = new URLSearchParams({ name: q, count: "5", language: "zh", format: "json" });
+          const data = await fetchJsonWithTimeout(`https://geocoding-api.open-meteo.com/v1/search?${qs.toString()}`, 7000);
+          const list = Array.isArray(data.results) ? data.results : [];
+          if (list.length === 0) {
+            resultsEl.innerHTML = '<p class="weather-search-msg">未找到匹配城市，请换个关键词</p>';
+          } else {
+            resultsEl.innerHTML = list
+              .map((c, idx) => {
+                const detail = [c.admin1, c.country].filter(Boolean).join(" · ");
+                return `<button type="button" class="weather-city-option" data-city-idx="${idx}"><span><span class="weather-city-opt-name">${escapeHtml(c.name)}</span><span class="weather-city-opt-sub">${escapeHtml(detail || "城市位置")}</span></span><span>›</span></button>`;
+              })
+              .join("");
+            resultsEl.querySelectorAll("[data-city-idx]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const chosen = list[Number(btn.dataset.cityIdx)];
+                if (!chosen) return;
+                const loc = { name: chosen.name, latitude: chosen.latitude, longitude: chosen.longitude, source: "manual" };
+                try {
+                  localStorage.setItem(WEATHER_LOC_KEY, JSON.stringify(loc));
+                  sessionStorage.removeItem(WEATHER_CACHE_KEY);
+                } catch {}
+                memoryWeather = null;
+                pickerEl.hidden = true;
+                resultsEl.innerHTML = "";
+                inputEl.value = "";
+                paint(true);
+              });
+            });
+          }
+        } catch {
+          resultsEl.innerHTML = '<p class="weather-search-msg">城市搜索失败，请稍后重试</p>';
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      });
+    }
+
+    paint(false);
+  }
+
+  // =========================================================================
   // 3. Page-Local Widget Initializer (runs on initial load & every PJAX swap)
   // =========================================================================
   function ensureKatexAndRender(container) {
@@ -858,6 +1238,7 @@
       .filter((item) => item.el);
 
     ensureKatexAndRender(main);
+    initWeatherWidgets(main);
     onScroll();
   }
 
