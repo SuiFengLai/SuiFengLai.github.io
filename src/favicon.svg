@@ -1,13 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="summerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#228666"/>
-      <stop offset="55%" stop-color="#2B898E"/>
-      <stop offset="100%" stop-color="#3585B8"/>
-    </linearGradient>
-  </defs>
-  <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#summerGrad)"/>
-  <rect x="8.5" y="8.5" width="47" height="47" rx="12" fill="none" stroke="#ffffff" stroke-opacity="0.34" stroke-width="1.4"/>
-  <circle cx="49" cy="15" r="2.6" fill="#FFF2B8" fill-opacity="0.9"/>
-  <text x="32" y="43" text-anchor="middle" fill="#ffffff" font-size="32" font-style="italic" font-family="'Zhi Mang Xing','Ma Shan Zheng','STXingkai','KaiTi','STKaiti',cursive,serif">随</text>
+  <rect width="64" height="64" rx="14" fill="#15161b"/>
+  <text x="32" y="44" text-anchor="middle" fill="#cdbbff" font-size="36" font-style="normal" font-weight="400" font-family="'Ma Shan Zheng','KaiTi','STKaiti',serif">随</text>
 </svg>

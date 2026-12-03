@@ -1,161 +1,28 @@
-// Client interactivity: Dual Video Wallpaper Switcher, Typewriter, 3D Avatar Flip,
-// Floating Right-Side Draggable/Collapsible Canvas 2D LED Dot-Matrix Particle Clock,
-// Floating Bottom-Left Glass Music Player, Search Modal, Filters, TOC Scroll-Spy, Copy Code.
+// Client runtime: Seamless PJAX Navigation (zero-stutter music & persistent clock),
+// Full-Area Draggable Right-Side Canvas 2D LED Dot-Matrix Particle Clock,
+// Persistent Floating Music Player, Typewriter, Search Modal, Filters, TOC Scroll-Spy, Copy Code.
 
 (function () {
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 1. Video Wallpaper Switcher (Tyndall Rays / Lone Tree)
-  const videoBackdrop = document.querySelector(".video-backdrop");
-  const bgVideo = document.getElementById("bgVideo");
-  const wallpaperBtn = document.getElementById("wallpaperSwitchBtn");
-  const wallpaperLabel = document.getElementById("wallpaperLabel");
+  let typewriterTimer = null;
+  let tocLinks = [];
+  let tocTargets = [];
+  let katexPromise = null;
 
-  if (videoBackdrop && bgVideo) {
-    try {
-      const wallpapers = JSON.parse(videoBackdrop.dataset.wallpapers || "[]");
-      if (Array.isArray(wallpapers) && wallpapers.length > 0) {
-        let wpIdx = 0;
-        try {
-          const savedId = localStorage.getItem("wallpaperId");
-          const found = wallpapers.findIndex((w) => w.id === savedId);
-          if (found !== -1) wpIdx = found;
-        } catch {}
-
-        const applyWallpaper = (idx, animate = false) => {
-          const wp = wallpapers[idx];
-          if (!wp) return;
-          if (wallpaperLabel) wallpaperLabel.textContent = wp.label;
-          const currentSrc = bgVideo.getAttribute("data-src") || "";
-          if (currentSrc === wp.src) return;
-
-          const swap = () => {
-            bgVideo.setAttribute("data-src", wp.src);
-            bgVideo.src = wp.src;
-            bgVideo.load();
-            const playPromise = bgVideo.play();
-            if (playPromise && playPromise.catch) playPromise.catch(() => {});
-          };
-
-          if (animate) {
-            bgVideo.classList.add("is-switching");
-            setTimeout(() => {
-              swap();
-              bgVideo.oncanplay = () => {
-                bgVideo.classList.remove("is-switching");
-                bgVideo.oncanplay = null;
-              };
-              setTimeout(() => bgVideo.classList.remove("is-switching"), 650);
-            }, 200);
-          } else {
-            swap();
-          }
-        };
-
-        // Sync initial source with saved preference
-        const initialSource = bgVideo.querySelector("source")?.getAttribute("src") || "";
-        bgVideo.setAttribute("data-src", initialSource);
-        if (wallpapers[wpIdx].src !== initialSource) {
-          applyWallpaper(wpIdx, false);
-        } else if (wallpaperLabel) {
-          wallpaperLabel.textContent = wallpapers[wpIdx].label;
-        }
-
-        if (wallpaperBtn && wallpapers.length > 1) {
-          wallpaperBtn.addEventListener("click", () => {
-            wpIdx = (wpIdx + 1) % wallpapers.length;
-            try {
-              localStorage.setItem("wallpaperId", wallpapers[wpIdx].id);
-            } catch {}
-            applyWallpaper(wpIdx, true);
-          });
-        }
-      }
-    } catch {}
-  }
-
-  // 2. 3D Flip Avatar
-  const avatarBtn = document.getElementById("avatarFlipBtn");
-  if (avatarBtn) {
-    avatarBtn.addEventListener("click", () => {
-      avatarBtn.classList.toggle("is-flipped");
-    });
-  }
-
-  // 3. Typewriter Rotating Tagline
-  const typewriterEl = document.querySelector("[data-typewriter]");
-  if (typewriterEl && !reduceMotion) {
-    try {
-      const lines = JSON.parse(typewriterEl.dataset.typewriter || "[]");
-      const textSpan = typewriterEl.querySelector(".typewriter-text");
-      if (textSpan && Array.isArray(lines) && lines.length > 1) {
-        let lineIdx = 0;
-        let charIdx = lines[0].length;
-        let deleting = false;
-
-        const tick = () => {
-          const current = lines[lineIdx];
-          if (!deleting) {
-            charIdx++;
-            textSpan.textContent = current.slice(0, charIdx);
-            if (charIdx >= current.length) {
-              deleting = true;
-              setTimeout(tick, 2800);
-              return;
-            }
-            setTimeout(tick, 75);
-          } else {
-            charIdx--;
-            textSpan.textContent = current.slice(0, charIdx);
-            if (charIdx <= 0) {
-              deleting = false;
-              lineIdx = (lineIdx + 1) % lines.length;
-              setTimeout(tick, 380);
-              return;
-            }
-            setTimeout(tick, 38);
-          }
-        };
-        setTimeout(() => {
-          deleting = true;
-          tick();
-        }, 2800);
-      }
-    } catch {}
-  }
-
-  // 4. Quote Switcher
-  const quoteStrip = document.querySelector("[data-quotes]");
-  const quoteText = document.getElementById("quoteText");
-  const quoteFrom = document.getElementById("quoteFrom");
-  const quoteRefreshBtn = document.getElementById("quoteRefreshBtn");
-  if (quoteStrip && quoteText && quoteFrom && quoteRefreshBtn) {
-    try {
-      const quotes = JSON.parse(quoteStrip.dataset.quotes || "[]");
-      if (Array.isArray(quotes) && quotes.length > 1) {
-        let qIdx = 0;
-        quoteRefreshBtn.addEventListener("click", () => {
-          qIdx = (qIdx + 1) % quotes.length;
-          const q = quotes[qIdx];
-          quoteText.textContent = `「${q.text}」`;
-          quoteFrom.textContent = `—— ${q.from || "随记"}`;
-        });
-      }
-    } catch {}
-  }
-
-  // 5. Floating Right-Side Canvas 2D 7x10 LED Dot-Matrix Particle Clock
+  // =========================================================================
+  // 1. Floating Right-Side LED Dot-Matrix Particle Clock (Full-Card Draggable)
+  // =========================================================================
   const clockDock = document.getElementById("floatingClockDock");
   const clockCard = document.getElementById("floatingClockCard");
   const clockExpandBtn = document.getElementById("clockExpandBtn");
   const clockCollapseBtn = document.getElementById("clockCollapseBtn");
   const clockMiniText = document.getElementById("clockMiniText");
-  const clockDragHandle = document.getElementById("clockDragHandle");
   const clockCanvas = document.getElementById("matrixClockCanvas");
   const dateEl = document.getElementById("liveDate");
   const greetingEl = document.getElementById("clockGreeting");
 
-  if (clockDock && clockCanvas && clockCanvas.getContext) {
+  if (clockDock && clockCard && clockCanvas && clockCanvas.getContext) {
     const ctx = clockCanvas.getContext("2d");
     const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
     const pad = (n) => String(n).padStart(2, "0");
@@ -296,16 +163,16 @@
     ];
 
     const BALL_COLORS = [
+      "#CDBBFF",
+      "#9AC8F5",
       "#33B5E5",
-      "#5EEAD4",
-      "#A7F3D0",
-      "#FDE047",
-      "#FBBF24",
-      "#FB923C",
+      "#AA66CC",
+      "#99CC00",
+      "#FFBB33",
+      "#FF8800",
       "#F472B6",
-      "#C084FC",
-      "#38BDF8",
-      "#4ADE80",
+      "#5EEAD4",
+      "#FF5C77",
     ];
 
     const SLOT_COLS = [0, 8, 16, 21, 29, 37, 42, 50];
@@ -321,23 +188,19 @@
     let prevTime = null;
     let lastSecondStamp = 0;
     let lastFrameTs = performance.now();
+    let suppressCanvasClick = false;
 
     function setClockCollapsed(collapsed, persist = true) {
       if (!clockCard || !clockExpandBtn) return;
       clockCard.hidden = collapsed;
       clockExpandBtn.hidden = !collapsed;
       clockDock.classList.toggle("is-collapsed", collapsed);
-      if (!collapsed) {
-        requestAnimationFrame(resizeCanvas);
-      }
+      if (!collapsed) requestAnimationFrame(resizeCanvas);
       if (persist) {
-        try {
-          sessionStorage.setItem("clockCollapsed", collapsed ? "1" : "0");
-        } catch {}
+        try { sessionStorage.setItem("clockCollapsed", collapsed ? "1" : "0"); } catch {}
       }
     }
 
-    // Default collapsed on narrow phones; expanded on desktop/tablet
     let initCollapsed = window.innerWidth <= 720;
     try {
       const saved = sessionStorage.getItem("clockCollapsed");
@@ -349,50 +212,74 @@
     if (clockCollapseBtn) clockCollapseBtn.addEventListener("click", () => setClockCollapsed(true, true));
     if (clockExpandBtn) clockExpandBtn.addEventListener("click", () => setClockCollapsed(false, true));
 
-    // Draggable header handle (snap back on double-click)
-    if (clockDragHandle) {
-      let dragging = false;
-      let startX = 0;
-      let startY = 0;
-      let origLeft = 0;
-      let origTop = 0;
+    // Full-area dragging anywhere on the clock card (excluding buttons)
+    let pointerDown = false;
+    let hasDragged = false;
+    let activePointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let origLeft = 0;
+    let origTop = 0;
 
-      clockDragHandle.addEventListener("pointerdown", (e) => {
-        if (e.target.closest("button")) return;
-        dragging = true;
-        const rect = clockDock.getBoundingClientRect();
-        startX = e.clientX;
-        startY = e.clientY;
-        origLeft = rect.left;
-        origTop = rect.top;
+    clockCard.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest("button")) return;
+      pointerDown = true;
+      hasDragged = false;
+      activePointerId = e.pointerId;
+      const rect = clockDock.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!pointerDown || e.pointerId !== activePointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!hasDragged && Math.hypot(dx, dy) >= 5) {
+        hasDragged = true;
+        suppressCanvasClick = true;
+        clockCard.classList.add("is-dragging");
         clockDock.style.left = `${origLeft}px`;
         clockDock.style.top = `${origTop}px`;
         clockDock.style.right = "auto";
         clockDock.style.bottom = "auto";
-        clockDragHandle.setPointerCapture(e.pointerId);
-      });
-
-      clockDragHandle.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
-        const nextLeft = Math.max(8, Math.min(window.innerWidth - clockDock.offsetWidth - 8, origLeft + (e.clientX - startX)));
-        const nextTop = Math.max(8, Math.min(window.innerHeight - clockDock.offsetHeight - 8, origTop + (e.clientY - startY)));
+        try { clockCard.setPointerCapture(activePointerId); } catch {}
+      }
+      if (hasDragged) {
+        const nextLeft = Math.max(8, Math.min(window.innerWidth - clockDock.offsetWidth - 8, origLeft + dx));
+        const nextTop = Math.max(8, Math.min(window.innerHeight - clockDock.offsetHeight - 8, origTop + dy));
         clockDock.style.left = `${nextLeft}px`;
         clockDock.style.top = `${nextTop}px`;
-      });
+      }
+    });
 
-      const endDrag = () => { dragging = false; };
-      clockDragHandle.addEventListener("pointerup", endDrag);
-      clockDragHandle.addEventListener("pointercancel", endDrag);
-      clockDragHandle.addEventListener("dblclick", () => {
-        clockDock.style.left = "";
-        clockDock.style.top = "";
-        clockDock.style.right = "";
-        clockDock.style.bottom = "";
-      });
-    }
+    const endClockDrag = (e) => {
+      if (!pointerDown || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+      pointerDown = false;
+      clockCard.classList.remove("is-dragging");
+      try { clockCard.releasePointerCapture(activePointerId); } catch {}
+      activePointerId = null;
+      if (hasDragged) {
+        setTimeout(() => { suppressCanvasClick = false; }, 60);
+      }
+    };
+
+    window.addEventListener("pointerup", endClockDrag);
+    window.addEventListener("pointercancel", endClockDrag);
+
+    // Double-click any non-button area to snap clock back to default right dock
+    clockCard.addEventListener("dblclick", (e) => {
+      if (e.target.closest("button") || e.target === clockCanvas) return;
+      clockDock.style.left = "";
+      clockDock.style.top = "";
+      clockDock.style.right = "";
+      clockDock.style.bottom = "";
+    });
 
     function resizeCanvas() {
-      if (!clockCanvas.parentElement || clockCard?.hidden) return;
+      if (!clockCanvas.parentElement || clockCard.hidden) return;
       const rect = clockCanvas.parentElement.getBoundingClientRect();
       if (!rect.width) return;
       cssW = Math.max(196, Math.floor(rect.width));
@@ -427,15 +314,13 @@
       if (dateEl) {
         dateEl.textContent = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} · ${weekdays[now.getDay()]}`;
       }
-      if (clockMiniText) {
-        clockMiniText.textContent = `${pad(h)}:${pad(m)}`;
-      }
+      if (clockMiniText) clockMiniText.textContent = `${pad(h)}:${pad(m)}`;
       if (greetingEl) {
         if (h < 6) greetingEl.textContent = "夜深早休";
-        else if (h < 11) greetingEl.textContent = "早安清风";
-        else if (h < 14) greetingEl.textContent = "午安小憩";
-        else if (h < 18) greetingEl.textContent = "午后晴好";
-        else greetingEl.textContent = "晚风温柔";
+        else if (h < 11) greetingEl.textContent = "早安";
+        else if (h < 14) greetingEl.textContent = "午安";
+        else if (h < 18) greetingEl.textContent = "下午好";
+        else greetingEl.textContent = "晚安";
       }
     }
 
@@ -476,13 +361,13 @@
           ctx.beginPath();
           ctx.arc(cx, cy, radius, 0, Math.PI * 2);
           if (matrix[r][c] === 1) {
-            ctx.fillStyle = "#6EE7B7";
-            ctx.shadowColor = "rgba(52, 211, 153, 0.72)";
-            ctx.shadowBlur = 6;
+            ctx.fillStyle = "#CDBBFF";
+            ctx.shadowColor = "rgba(205, 187, 255, 0.65)";
+            ctx.shadowBlur = 5;
             ctx.fill();
             ctx.shadowBlur = 0;
           } else {
-            ctx.fillStyle = "rgba(180, 235, 220, 0.08)";
+            ctx.fillStyle = "rgba(255, 255, 255, 0.055)";
             ctx.fill();
           }
         }
@@ -531,7 +416,7 @@
         updateMeta(current.now, current.h, current.m);
         clockCanvas.setAttribute("aria-label", `当前时间 ${pad(current.h)}:${pad(current.m)}:${pad(current.s)}`);
 
-        if (jump <= 2 && !clockCard?.hidden) {
+        if (jump <= 2 && !clockCard.hidden) {
           for (let i = 0; i < current.digits.length; i++) {
             if (i === 2 || i === 5) continue;
             if (current.digits[i] !== prevTime.digits[i]) {
@@ -542,7 +427,7 @@
         prevTime = current;
       }
 
-      if (!clockCard?.hidden) {
+      if (!clockCard.hidden) {
         ctx.clearRect(0, 0, cssW, cssH);
         for (let i = 0; i < prevTime.digits.length; i++) {
           drawDigit(i, prevTime.digits[i]);
@@ -565,7 +450,7 @@
     }
 
     clockCanvas.addEventListener("click", () => {
-      if (!prevTime || reduceMotion) return;
+      if (suppressCanvasClick || !prevTime || reduceMotion) return;
       [0, 1, 3, 4, 6, 7].forEach((slot) => spawnDigitBalls(slot, prevTime.digits[slot]));
     });
 
@@ -578,7 +463,9 @@
     requestAnimationFrame(renderFrame);
   }
 
-  // 6. Floating Bottom-Left Glass Music Player (Summer.m4a & 起风了.mp3)
+  // =========================================================================
+  // 2. Persistent Floating Bottom-Left Music Player (Never reloads on PJAX)
+  // =========================================================================
   const musicDock = document.getElementById("musicDock");
   const audio = document.getElementById("bgAudio");
   if (musicDock && audio) {
@@ -617,9 +504,7 @@
           musicCard.hidden = collapsed;
           musicExpandBtn.hidden = !collapsed;
           if (persist) {
-            try {
-              sessionStorage.setItem("musicCollapsed", collapsed ? "1" : "0");
-            } catch {}
+            try { sessionStorage.setItem("musicCollapsed", collapsed ? "1" : "0"); } catch {}
           }
         };
 
@@ -638,12 +523,7 @@
           try {
             sessionStorage.setItem(
               "musicState",
-              JSON.stringify({
-                idx: trackIdx,
-                time: audio.currentTime || 0,
-                playing: !audio.paused,
-                muted: audio.muted,
-              })
+              JSON.stringify({ idx: trackIdx, time: audio.currentTime || 0, playing: !audio.paused, muted: audio.muted })
             );
           } catch {}
         };
@@ -664,9 +544,7 @@
             audio.addEventListener(
               "loadedmetadata",
               () => {
-                if (Number.isFinite(audio.duration) && seekTo < audio.duration) {
-                  audio.currentTime = seekTo;
-                }
+                if (Number.isFinite(audio.duration) && seekTo < audio.duration) audio.currentTime = seekTo;
               },
               { once: true }
             );
@@ -678,11 +556,8 @@
           saveState();
         };
 
-        // Restore previous session playback state across page navigation
         let savedState = null;
-        try {
-          savedState = JSON.parse(sessionStorage.getItem("musicState") || "null");
-        } catch {}
+        try { savedState = JSON.parse(sessionStorage.getItem("musicState") || "null"); } catch {}
 
         if (savedState && typeof savedState.idx === "number") {
           audio.muted = Boolean(savedState.muted);
@@ -723,35 +598,19 @@
         }
 
         playlistRows.forEach((row) => {
-          row.addEventListener("click", () => {
-            loadTrack(Number(row.dataset.trackIndex), true);
-          });
+          row.addEventListener("click", () => loadTrack(Number(row.dataset.trackIndex), true));
         });
 
-        audio.addEventListener("play", () => {
-          musicDock.classList.add("is-playing");
-          saveState();
-        });
-
-        audio.addEventListener("pause", () => {
-          musicDock.classList.remove("is-playing");
-          saveState();
-        });
-
-        audio.addEventListener("loadedmetadata", () => {
-          if (durTimeEl) durTimeEl.textContent = fmtTime(audio.duration);
-        });
-
+        audio.addEventListener("play", () => { musicDock.classList.add("is-playing"); saveState(); });
+        audio.addEventListener("pause", () => { musicDock.classList.remove("is-playing"); saveState(); });
+        audio.addEventListener("loadedmetadata", () => { if (durTimeEl) durTimeEl.textContent = fmtTime(audio.duration); });
         audio.addEventListener("timeupdate", () => {
           if (curTimeEl) curTimeEl.textContent = fmtTime(audio.currentTime);
           if (seekInput && !isSeeking && Number.isFinite(audio.duration) && audio.duration > 0) {
             seekInput.value = String((audio.currentTime / audio.duration) * 100);
           }
         });
-
-        audio.addEventListener("ended", () => {
-          loadTrack(trackIdx + 1, true);
-        });
+        audio.addEventListener("ended", () => loadTrack(trackIdx + 1, true));
 
         if (seekInput) {
           seekInput.addEventListener("input", () => {
@@ -774,89 +633,237 @@
     } catch {}
   }
 
-  // 7. Home Category Filter Tabs
-  const homeList = document.getElementById("homePostList");
-  const filterTabs = document.querySelectorAll(".filter-tab[data-filter]");
-  if (homeList && filterTabs.length) {
-    filterTabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        const filter = tab.dataset.filter;
-        filterTabs.forEach((t) => {
-          const active = t === tab;
-          t.classList.toggle("is-active", active);
-          t.setAttribute("aria-selected", String(active));
+  // =========================================================================
+  // 3. Page-Local Widget Initializer (runs on initial load & every PJAX swap)
+  // =========================================================================
+  function ensureKatexAndRender(container) {
+    if (!container.querySelector(".math-inline, .math-block")) return;
+    const renderNow = () => {
+      if (typeof window.renderMathInElement === "function") {
+        window.renderMathInElement(container, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false },
+          ],
+          throwOnError: false,
         });
-        homeList.querySelectorAll(".post-card").forEach((card) => {
-          card.style.display = filter === "all" || card.dataset.category === filter ? "" : "none";
-        });
-      });
-    });
-  }
-
-  // 8. Notes Tag Filter
-  const notesGroup = document.querySelector("[data-tag-filter-group]");
-  const notesList = document.querySelector("[data-tag-filter-list]");
-  if (notesGroup && notesList) {
-    const chips = notesGroup.querySelectorAll("[data-tag-filter]");
-    chips.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        const target = chip.dataset.tagFilter;
-        chips.forEach((c) => c.classList.toggle("is-active", c === chip));
-        notesList.querySelectorAll(".note-item").forEach((item) => {
-          const tags = (item.dataset.tags || "").split(",").filter(Boolean);
-          item.style.display = target === "all" || tags.includes(target) ? "" : "none";
-        });
-      });
-    });
-  }
-
-  // 9. Archive Tag Filter + ?tag= URL param support
-  const archiveBar = document.getElementById("archiveTagBar");
-  const archiveContainer = document.getElementById("archiveContainer");
-  const archiveNotice = document.getElementById("archiveActiveNotice");
-  if (archiveBar && archiveContainer) {
-    const chips = archiveBar.querySelectorAll("[data-archive-tag]");
-    const applyArchiveTag = (tag) => {
-      chips.forEach((c) => c.classList.toggle("is-active", c.dataset.archiveTag === tag));
-      let visibleCount = 0;
-      archiveContainer.querySelectorAll("[data-archive-year]").forEach((group) => {
-        let groupVisible = 0;
-        group.querySelectorAll(".archive-item").forEach((item) => {
-          const tags = (item.dataset.tags || "").split(",").filter(Boolean);
-          const match = tag === "all" || tags.includes(tag);
-          item.style.display = match ? "" : "none";
-          if (match) {
-            groupVisible++;
-            visibleCount++;
-          }
-        });
-        group.style.display = groupVisible > 0 ? "" : "none";
-      });
-      if (archiveNotice) {
-        if (tag === "all") archiveNotice.hidden = true;
-        else {
-          archiveNotice.hidden = false;
-          archiveNotice.textContent = `当前筛选标签：#${tag}（共 ${visibleCount} 篇）`;
-        }
       }
     };
+    if (typeof window.renderMathInElement === "function") {
+      renderNow();
+      return;
+    }
+    if (!katexPromise) {
+      katexPromise = new Promise((resolve) => {
+        if (!document.querySelector('link[href*="katex.min.css"]')) {
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css";
+          link.crossOrigin = "anonymous";
+          document.head.appendChild(link);
+        }
+        const s1 = document.createElement("script");
+        s1.src = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js";
+        s1.crossOrigin = "anonymous";
+        s1.onload = () => {
+          const s2 = document.createElement("script");
+          s2.src = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js";
+          s2.crossOrigin = "anonymous";
+          s2.onload = resolve;
+          document.head.appendChild(s2);
+        };
+        document.head.appendChild(s1);
+      });
+    }
+    katexPromise.then(renderNow);
+  }
 
-    chips.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        const tag = chip.dataset.archiveTag;
-        applyArchiveTag(tag);
-        const url = new URL(window.location.href);
-        if (tag === "all") url.searchParams.delete("tag");
-        else url.searchParams.set("tag", tag);
-        history.replaceState(null, "", url.toString());
+  function initPageContent() {
+    if (typewriterTimer) {
+      clearTimeout(typewriterTimer);
+      typewriterTimer = null;
+    }
+
+    const main = document.getElementById("pjaxMain") || document;
+
+    // Typewriter rotating tagline
+    const typewriterEl = main.querySelector("[data-typewriter]");
+    if (typewriterEl && !reduceMotion) {
+      try {
+        const lines = JSON.parse(typewriterEl.dataset.typewriter || "[]");
+        const textSpan = typewriterEl.querySelector(".typewriter-text");
+        if (textSpan && Array.isArray(lines) && lines.length > 1) {
+          let lineIdx = 0;
+          let charIdx = lines[0].length;
+          let deleting = false;
+
+          const tick = () => {
+            const current = lines[lineIdx];
+            if (!deleting) {
+              charIdx++;
+              textSpan.textContent = current.slice(0, charIdx);
+              if (charIdx >= current.length) {
+                deleting = true;
+                typewriterTimer = setTimeout(tick, 2800);
+                return;
+              }
+              typewriterTimer = setTimeout(tick, 75);
+            } else {
+              charIdx--;
+              textSpan.textContent = current.slice(0, charIdx);
+              if (charIdx <= 0) {
+                deleting = false;
+                lineIdx = (lineIdx + 1) % lines.length;
+                typewriterTimer = setTimeout(tick, 380);
+                return;
+              }
+              typewriterTimer = setTimeout(tick, 38);
+            }
+          };
+          typewriterTimer = setTimeout(() => {
+            deleting = true;
+            tick();
+          }, 2800);
+        }
+      } catch {}
+    }
+
+    // Quote switcher
+    const quoteStrip = main.querySelector("[data-quotes]");
+    const quoteText = main.querySelector("#quoteText");
+    const quoteFrom = main.querySelector("#quoteFrom");
+    const quoteRefreshBtn = main.querySelector("#quoteRefreshBtn");
+    if (quoteStrip && quoteText && quoteFrom && quoteRefreshBtn) {
+      try {
+        const quotes = JSON.parse(quoteStrip.dataset.quotes || "[]");
+        if (Array.isArray(quotes) && quotes.length > 1) {
+          let qIdx = 0;
+          quoteRefreshBtn.addEventListener("click", () => {
+            qIdx = (qIdx + 1) % quotes.length;
+            const q = quotes[qIdx];
+            quoteText.textContent = `「${q.text}」`;
+            quoteFrom.textContent = `—— ${q.from || "随记"}`;
+          });
+        }
+      } catch {}
+    }
+
+    // Home Category Filter Tabs
+    const homeList = main.querySelector("#homePostList");
+    const filterTabs = main.querySelectorAll(".filter-tab[data-filter]");
+    if (homeList && filterTabs.length) {
+      filterTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const filter = tab.dataset.filter;
+          filterTabs.forEach((t) => {
+            const active = t === tab;
+            t.classList.toggle("is-active", active);
+            t.setAttribute("aria-selected", String(active));
+          });
+          homeList.querySelectorAll(".post-card").forEach((card) => {
+            card.style.display = filter === "all" || card.dataset.category === filter ? "" : "none";
+          });
+        });
+      });
+    }
+
+    // Notes Tag Filter
+    const notesGroup = main.querySelector("[data-tag-filter-group]");
+    const notesList = main.querySelector("[data-tag-filter-list]");
+    if (notesGroup && notesList) {
+      const chips = notesGroup.querySelectorAll("[data-tag-filter]");
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const target = chip.dataset.tagFilter;
+          chips.forEach((c) => c.classList.toggle("is-active", c === chip));
+          notesList.querySelectorAll(".note-item").forEach((item) => {
+            const tags = (item.dataset.tags || "").split(",").filter(Boolean);
+            item.style.display = target === "all" || tags.includes(target) ? "" : "none";
+          });
+        });
+      });
+    }
+
+    // Archive Tag Filter + ?tag= query
+    const archiveBar = main.querySelector("#archiveTagBar");
+    const archiveContainer = main.querySelector("#archiveContainer");
+    const archiveNotice = main.querySelector("#archiveActiveNotice");
+    if (archiveBar && archiveContainer) {
+      const chips = archiveBar.querySelectorAll("[data-archive-tag]");
+      const applyArchiveTag = (tag) => {
+        chips.forEach((c) => c.classList.toggle("is-active", c.dataset.archiveTag === tag));
+        let visibleCount = 0;
+        archiveContainer.querySelectorAll("[data-archive-year]").forEach((group) => {
+          let groupVisible = 0;
+          group.querySelectorAll(".archive-item").forEach((item) => {
+            const tags = (item.dataset.tags || "").split(",").filter(Boolean);
+            const match = tag === "all" || tags.includes(tag);
+            item.style.display = match ? "" : "none";
+            if (match) {
+              groupVisible++;
+              visibleCount++;
+            }
+          });
+          group.style.display = groupVisible > 0 ? "" : "none";
+        });
+        if (archiveNotice) {
+          if (tag === "all") archiveNotice.hidden = true;
+          else {
+            archiveNotice.hidden = false;
+            archiveNotice.textContent = `当前筛选标签：#${tag}（共 ${visibleCount} 篇）`;
+          }
+        }
+      };
+
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const tag = chip.dataset.archiveTag;
+          applyArchiveTag(tag);
+          const url = new URL(window.location.href);
+          if (tag === "all") url.searchParams.delete("tag");
+          else url.searchParams.set("tag", tag);
+          history.replaceState(null, "", url.toString());
+        });
+      });
+
+      const initialTag = new URLSearchParams(window.location.search).get("tag");
+      if (initialTag) applyArchiveTag(initialTag);
+    }
+
+    // Copy Code Buttons
+    main.querySelectorAll("[data-copy-code]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const block = btn.closest(".code-block");
+        if (!block) return;
+        const lines = [...block.querySelectorAll(".line-txt")].map((el) => el.textContent);
+        const text = lines.length ? lines.join("\n") : block.querySelector("code")?.textContent || "";
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = btn.textContent;
+          btn.textContent = "已复制 ✓";
+          setTimeout(() => { btn.textContent = orig; }, 1600);
+        } catch {
+          btn.textContent = "复制失败";
+        }
       });
     });
 
-    const initialTag = new URLSearchParams(window.location.search).get("tag");
-    if (initialTag) applyArchiveTag(initialTag);
+    // Refresh TOC targets & scroll state
+    tocLinks = [...main.querySelectorAll(".toc-link")];
+    tocTargets = tocLinks
+      .map((link) => {
+        const id = decodeURIComponent((link.getAttribute("href") || "").slice(1));
+        return { link, el: document.getElementById(id) };
+      })
+      .filter((item) => item.el);
+
+    ensureKatexAndRender(main);
+    onScroll();
   }
 
-  // 10. Instant Client-Side Search Modal
+  // =========================================================================
+  // 4. Instant Search Modal
+  // =========================================================================
   const searchModal = document.getElementById("searchModal");
   const searchOpenBtn = document.getElementById("searchOpenBtn");
   const searchInput = document.getElementById("searchInput");
@@ -937,42 +944,125 @@
     });
   }
 
-  // 11. Copy Code Button
-  document.querySelectorAll("[data-copy-code]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const block = btn.closest(".code-block");
-      if (!block) return;
-      const lines = [...block.querySelectorAll(".line-txt")].map((el) => el.textContent);
-      const text = lines.length ? lines.join("\n") : block.querySelector("code")?.textContent || "";
-      try {
-        await navigator.clipboard.writeText(text);
-        const orig = btn.textContent;
-        btn.textContent = "已复制 ✓";
-        setTimeout(() => { btn.textContent = orig; }, 1600);
-      } catch {
-        btn.textContent = "复制失败";
+  // =========================================================================
+  // 5. Seamless Soft Navigation (PJAX) — Zero-Stutter Music Across Pages
+  // =========================================================================
+  const pjaxMain = document.getElementById("pjaxMain");
+  const navLinks = [...document.querySelectorAll(".site-nav .nav-link[data-nav-key]")];
+  let navSeq = 0;
+
+  async function navigateTo(targetUrl, push = true) {
+    if (!pjaxMain) {
+      window.location.href = targetUrl;
+      return;
+    }
+    const url = new URL(targetUrl, window.location.href);
+
+    // Hash-only jump on the exact same page
+    if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) {
+      const targetEl = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+        if (push) history.pushState(null, "", url.href);
+        return;
       }
-    });
+    }
+
+    const token = ++navSeq;
+    pjaxMain.classList.add("is-swapping");
+
+    try {
+      const res = await fetch(url.href, { headers: { "X-Requested-With": "pjax" } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const html = await res.text();
+      if (token !== navSeq) return;
+
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const nextMain = doc.getElementById("pjaxMain");
+      if (!nextMain) throw new Error("Missing #pjaxMain");
+
+      document.title = doc.title || document.title;
+      document.body.className = nextMain.dataset.bodyClass || "";
+      pjaxMain.dataset.activeNav = nextMain.dataset.activeNav || "";
+      pjaxMain.dataset.bodyClass = nextMain.dataset.bodyClass || "";
+      pjaxMain.innerHTML = nextMain.innerHTML;
+
+      const activeKey = nextMain.dataset.activeNav || "";
+      navLinks.forEach((link) => {
+        link.classList.toggle("is-active", link.dataset.navKey === activeKey);
+      });
+
+      if (push) history.pushState(null, "", url.href);
+      closeSearch();
+
+      if (url.hash) {
+        const hashEl = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+        if (hashEl) hashEl.scrollIntoView({ behavior: "auto" });
+        else window.scrollTo(0, 0);
+      } else {
+        window.scrollTo(0, 0);
+      }
+
+      if (progressBar) progressBar.style.width = "0%";
+      initPageContent();
+    } catch {
+      window.location.href = url.href;
+    } finally {
+      if (token === navSeq) {
+        requestAnimationFrame(() => pjaxMain.classList.remove("is-swapping"));
+      }
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const anchor = e.target.closest("a[href]");
+    if (!anchor) return;
+    if (anchor.hasAttribute("download")) return;
+    const target = anchor.getAttribute("target");
+    if (target && target !== "_self") return;
+
+    const rawHref = anchor.getAttribute("href") || "";
+    if (!rawHref || rawHref.startsWith("mailto:") || rawHref.startsWith("javascript:")) return;
+
+    const url = new URL(anchor.href, window.location.href);
+    if (url.origin !== window.location.origin) return;
+    if (/\.(mp3|m4a|mp4|png|jpe?g|webp|svg|pdf|xml|json)$/i.test(url.pathname)) return;
+    if (url.pathname === window.location.pathname && url.search === window.location.search && !url.hash) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      return;
+    }
+
+    e.preventDefault();
+    navigateTo(url.href, true);
   });
 
-  // 12. Reading Progress Bar, Back-to-Top, TOC Scroll Spy
+  window.addEventListener("popstate", () => {
+    navigateTo(window.location.href, false);
+  });
+
+  // =========================================================================
+  // 6. Scroll Handlers (Header backdrop, Reading Progress, Back-to-top, TOC)
+  // =========================================================================
+  const siteHeader = document.getElementById("siteHeader");
   const progressBar = document.getElementById("readingProgress");
   const backToTop = document.getElementById("backToTop");
-  const tocLinks = [...document.querySelectorAll(".toc-link")];
-  const tocTargets = tocLinks
-    .map((link) => {
-      const id = decodeURIComponent((link.getAttribute("href") || "").slice(1));
-      return { link, el: document.getElementById(id) };
-    })
-    .filter((item) => item.el);
 
   function onScroll() {
     const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    if (siteHeader) siteHeader.toggleAttribute("data-scrolled", scrollTop > 16);
+
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    if (progressBar && document.body.classList.contains("is-post-page") && docHeight > 0) {
-      progressBar.style.width = `${Math.min(100, Math.max(0, (scrollTop / docHeight) * 100))}%`;
+    if (progressBar) {
+      if (document.body.classList.contains("is-post-page") && docHeight > 0) {
+        progressBar.style.width = `${Math.min(100, Math.max(0, (scrollTop / docHeight) * 100))}%`;
+      } else {
+        progressBar.style.width = "0%";
+      }
     }
     if (backToTop) backToTop.hidden = scrollTop < 260;
+
     if (tocTargets.length) {
       let current = tocTargets[0];
       for (const item of tocTargets) {
@@ -983,11 +1073,11 @@
   }
 
   window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-
   if (backToTop) {
     backToTop.addEventListener("click", () => {
       window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     });
   }
+
+  initPageContent();
 })();

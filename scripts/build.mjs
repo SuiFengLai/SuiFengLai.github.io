@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Static site builder — Summer Breeze & Sunlit Glass with Video Backdrop,
-// Floating Right-Side Dot-Matrix Clock, and Floating Music Player.
+// Static site builder — Quiet Obsidian Minimalism × Stalux × RicePasteM × lqbby/moments
+// Supports seamless PJAX navigation (zero-stutter music), draggable right-side LED clock,
+// unboxed upright artistic "随", and circular social links on the About page.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -168,33 +169,52 @@ function computeStats(posts) {
   return { counts, tagCounts, topTags, totalWords };
 }
 
+function renderSocialIconSvg(id = "") {
+  const key = String(id).toLowerCase();
+  if (key === "github") {
+    return `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>`;
+  }
+  if (key === "bilibili") {
+    return `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373z"/></svg>`;
+  }
+  if (key === "csdn") {
+    return `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12.35 3.6c-4.78 0-8.65 3.74-8.65 8.4 0 4.67 3.87 8.4 8.65 8.4 2.45 0 4.65-.97 6.23-2.55l-2.22-2.25c-1.01 1.02-2.42 1.65-4.01 1.65-3.03 0-5.45-2.32-5.45-5.25s2.42-5.25 5.45-5.25c1.55 0 2.94.6 3.94 1.58l2.24-2.25C16.95 4.55 14.77 3.6 12.35 3.6zm6.55 6.85a1.55 1.55 0 1 0 0 3.1 1.55 1.55 0 0 0 0-3.1z"/></svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
+}
+
+function renderSocialCircles(config) {
+  const list = Array.isArray(config.social) ? config.social : [];
+  if (!list.length) return "";
+  return `<nav class="social-circles" aria-label="社交与外部主页">
+    <ul>
+      ${list
+        .map(
+          (item) => `<li class="social-circle-item">
+        <a class="social-circle-link" href="${escapeAttr(item.url)}" target="_blank" rel="noopener noreferrer" title="${escapeAttr(item.label)}" aria-label="${escapeAttr(item.label)}">
+          ${renderSocialIconSvg(item.id || item.label)}
+        </a>
+        <span class="social-circle-caption">${escapeHtml(item.label)}</span>
+      </li>`
+        )
+        .join("\n      ")}
+    </ul>
+  </nav>`;
+}
+
 function renderSidebar(config, posts, stats, activeNav = "") {
-  const avatarHtml = config.avatarImage
-    ? `<img src="${escapeAttr(config.avatarImage)}" alt="${escapeAttr(config.author)}" />`
-    : `<span class="avatar-glyph art-sui">${escapeHtml(config.avatarText || "随")}</span>`;
+  const markHtml = config.avatarImage
+    ? `<img class="author-photo" src="${escapeAttr(config.avatarImage)}" alt="${escapeAttr(config.author)}" />`
+    : `<div class="author-sui-mark art-sui" aria-hidden="true">${escapeHtml(config.avatarText || "随")}</div>`;
 
   return `<aside class="blog-sidebar" aria-label="侧边栏">
-    <div class="glass-card author-card">
-      <div class="avatar-stage">
-        <button type="button" class="avatar-flip-btn" id="avatarFlipBtn" aria-label="点击翻转头像" title="点击翻转头像 ✨">
-          <div class="avatar-flip-inner">
-            <div class="avatar-face avatar-front">
-              ${avatarHtml}
-              <span class="avatar-ring" aria-hidden="true"></span>
-            </div>
-            <div class="avatar-face avatar-back">
-              <span class="avatar-back-spark" aria-hidden="true">✦</span>
-              <span class="avatar-back-text">${escapeHtml(config.avatarBackText || "随风而来 ✨")}</span>
-            </div>
-          </div>
-        </button>
-        <div class="author-status">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span>${escapeHtml(config.statusText || "随风记录中")}</span>
-        </div>
-      </div>
-
+    <div class="author-profile">
+      ${markHtml}
       <h2 class="author-name">${escapeHtml(config.author)}</h2>
+      <div class="author-status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>${escapeHtml(config.statusText || "探索与记录中")}</span>
+      </div>
       <p class="author-bio">${escapeHtml(config.bio)}</p>
 
       <div class="author-stats">
@@ -211,19 +231,10 @@ function renderSidebar(config, posts, stats, activeNav = "") {
           <span>字数</span>
         </div>
       </div>
-
-      <div class="author-social">
-        ${(config.social || [])
-          .map((item) => {
-            const isExt = /^https?:\/\//i.test(item.url);
-            return `<a class="social-pill" href="${escapeAttr(item.url)}"${isExt ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(item.label)}</a>`;
-          })
-          .join("\n        ")}
-      </div>
     </div>
 
-    <div class="glass-card nav-widget-card">
-      <div class="widget-title">栏目分类</div>
+    <div class="surface-card nav-widget-card">
+      <div class="widget-title">栏目</div>
       <div class="cat-list">
         ${CATEGORY_ORDER.map((key) => {
           const meta = config.categories[key];
@@ -239,8 +250,8 @@ function renderSidebar(config, posts, stats, activeNav = "") {
       </div>
     </div>
 
-    <div class="glass-card tag-widget-card">
-      <div class="widget-title">标签云</div>
+    <div class="surface-card tag-widget-card">
+      <div class="widget-title">标签</div>
       <div class="tag-cloud">
         ${stats.topTags
           .slice(0, 16)
@@ -258,11 +269,6 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
   const fullTitle = pageTitle ? `${pageTitle} · ${config.title}` : `${config.title} · ${config.subtitle}`;
   const desc = description || config.description;
   const canonical = `${config.siteUrl.replace(/\/$/, "")}${canonicalPath}`;
-
-  const wallpapers = Array.isArray(config.wallpapers) && config.wallpapers.length
-    ? config.wallpapers
-    : [{ id: "tyndall", label: "丁达尔光", src: "/media/bg-tyndall.mp4" }];
-  const wallpapersJson = escapeAttr(JSON.stringify(wallpapers));
 
   const tracks = Array.isArray(config.music) ? config.music : [];
   const tracksJson = escapeAttr(JSON.stringify(tracks));
@@ -302,24 +308,18 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Zhi+Mang+Xing&text=%E9%9A%8F&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&text=%E9%9A%8F&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />${katexHead}
 </head>
 <body class="${escapeAttr(extraClass)}">
-  <div class="video-backdrop" data-wallpapers="${wallpapersJson}" aria-hidden="true">
-    <video id="bgVideo" class="bg-video" autoplay muted loop playsinline preload="auto">
-      <source src="${escapeAttr(wallpapers[0].src)}" type="video/mp4" />
-    </video>
-    <div class="bg-scrim"></div>
-  </div>
-
+  <div class="ambient-backdrop" aria-hidden="true"></div>
   <div class="reading-progress" id="readingProgress" aria-hidden="true"></div>
 
-  <header class="site-header">
+  <header class="site-header" id="siteHeader">
     <div class="header-shell">
       <a class="brand" href="/">
-        <span class="brand-seal" aria-hidden="true"><span class="art-sui">${escapeHtml(config.avatarText || "随")}</span></span>
+        <span class="brand-sui art-sui" aria-hidden="true">${escapeHtml(config.avatarText || "随")}</span>
         <span class="brand-name">${escapeHtml(config.title)}</span>
       </a>
 
@@ -327,56 +327,47 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
         ${navItems
           .map(
             (item) =>
-              `<a class="nav-link${activeNav === item.key ? " is-active" : ""}" href="${item.href}">${escapeHtml(item.label)}</a>`
+              `<a class="nav-link${activeNav === item.key ? " is-active" : ""}" data-nav-key="${item.key}" href="${item.href}">${escapeHtml(item.label)}</a>`
           )
           .join("\n        ")}
       </nav>
 
       <div class="header-actions">
-        <button type="button" class="scene-switch-btn" id="wallpaperSwitchBtn" title="切换动态风景壁纸" aria-label="切换动态风景壁纸">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9z"/></svg>
-          <span id="wallpaperLabel">${escapeHtml(wallpapers[0].label)}</span>
-        </button>
-
-        <button type="button" class="icon-btn" id="searchOpenBtn" aria-label="站内搜索" title="搜索 (/)">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <button type="button" class="ui-icon-btn" id="searchOpenBtn" aria-label="站内搜索" title="搜索 (/)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
           <span class="kbd-hint">/</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="site-main">
+  <main class="site-main" id="pjaxMain" data-active-nav="${escapeAttr(activeNav)}" data-body-class="${escapeAttr(extraClass)}">
     ${content}
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <div class="glass-card footer-inner">
+      <div class="footer-inner">
         <div class="footer-left">
           <p class="footer-note">${escapeHtml(config.footerNote || "")}</p>
-          <p class="footer-meta">&copy; ${year} ${escapeHtml(config.author)} · Powered by Markdown &amp; GitHub Pages</p>
+          <p class="footer-meta">&copy; ${year} ${escapeHtml(config.author)} · Built with Markdown &amp; GitHub Pages</p>
         </div>
         <div class="footer-links">
-          ${(config.social || [])
-            .map((item) => {
-              const isExt = /^https?:\/\//i.test(item.url);
-              return `<a href="${escapeAttr(item.url)}"${isExt ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escapeHtml(item.label)}</a>`;
-            })
-            .join("\n          ")}
+          <a class="inline-link" href="/archive/">归档</a>
+          <a class="inline-link" href="/about/">关于与社交</a>
         </div>
       </div>
     </div>
   </footer>
 
-  <!-- Floating Right-Side LED Dot-Matrix Particle Clock -->
+  <!-- Floating Right-Side LED Dot-Matrix Particle Clock (persists across soft page transitions) -->
   <aside class="floating-clock-dock" id="floatingClockDock" aria-label="悬浮 LED 点阵时钟">
-    <button type="button" class="floating-dock-pill glass-card" id="clockExpandBtn" hidden aria-label="展开 LED 点阵时钟">
+    <button type="button" class="floating-dock-pill surface-card" id="clockExpandBtn" hidden aria-label="展开 LED 点阵时钟">
       <span class="pill-led-dot" aria-hidden="true"></span>
       <span id="clockMiniText">--:--</span>
     </button>
-    <div class="glass-card floating-clock-card" id="floatingClockCard">
-      <div class="floating-clock-head" id="clockDragHandle" title="按住可拖动位置">
+    <div class="surface-card floating-clock-card" id="floatingClockCard" title="按住任意处拖动位置，双击复位">
+      <div class="floating-clock-head">
         <div class="clock-head-left">
           <span class="pill-led-dot" aria-hidden="true"></span>
           <span class="card-label">LED CLOCK</span>
@@ -386,24 +377,24 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
           <button type="button" class="dock-mini-btn" id="clockCollapseBtn" aria-label="收起时钟" title="收起至右侧">—</button>
         </div>
       </div>
-      <div class="matrix-clock-stage" title="点击时钟绽放彩色粒子 ✨">
+      <div class="matrix-clock-stage" title="轻点绽放粒子，按住拖动位置">
         <canvas id="matrixClockCanvas" class="matrix-clock-canvas" role="img" aria-label="实时 LED 点阵数字时钟"></canvas>
       </div>
       <div class="clock-foot">
         <span class="clock-date" id="liveDate">----.--.--</span>
-        <span class="clock-tip">点一下绽放粒子 ✨</span>
+        <span class="clock-tip">拖动移动 · 轻点粒子</span>
       </div>
     </div>
   </aside>
 
-  <!-- Floating Bottom-Left Glass Music Player -->
+  <!-- Floating Bottom-Left Music Player (persists across soft page transitions without stutter) -->
   <aside class="music-dock" id="musicDock" data-tracks="${tracksJson}" aria-label="音乐播放器">
-    <button type="button" class="music-mini-pill glass-card" id="musicExpandBtn" hidden aria-label="展开音乐播放器" title="展开音乐播放器">
-      <span class="mini-disc" aria-hidden="true"><span class="art-sui">随</span></span>
+    <button type="button" class="music-mini-pill surface-card" id="musicExpandBtn" hidden aria-label="展开音乐播放器" title="展开音乐播放器">
+      <span class="mini-disc" aria-hidden="true"><i></i></span>
       <span class="mini-track-name" id="musicMiniTitle">${escapeHtml(firstTrack.title)}</span>
     </button>
 
-    <div class="glass-card music-card" id="musicCard">
+    <div class="surface-card music-card" id="musicCard">
       <div class="music-playlist" id="musicPlaylist" hidden>
         ${tracks
           .map(
@@ -415,7 +406,7 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
 
       <div class="music-main-row">
         <div class="music-disc" id="musicDisc" aria-hidden="true">
-          <span class="disc-core"><span class="art-sui">${escapeHtml(config.avatarText || "随")}</span></span>
+          <span class="disc-core"></span>
         </div>
 
         <div class="music-info">
@@ -431,8 +422,8 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
             <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
           </button>
           <button type="button" class="m-btn m-btn-play" id="musicPlayBtn" aria-label="播放或暂停" title="播放 / 暂停">
-            <svg class="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-            <svg class="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="icon-pause" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
           </button>
           <button type="button" class="m-btn" id="musicNextBtn" aria-label="下一首" title="下一首">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z"/></svg>
@@ -459,9 +450,9 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
 
   <div class="search-modal" id="searchModal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="站内搜索">
     <div class="search-backdrop" data-close-search></div>
-    <div class="search-panel glass-card">
+    <div class="search-panel surface-card">
       <div class="search-input-wrap">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
         <input type="search" id="searchInput" placeholder="搜索日常、笔记、思考或标签…" autocomplete="off" />
         <button type="button" class="search-esc" data-close-search>ESC</button>
       </div>
@@ -472,7 +463,7 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
   </div>
 
   <button type="button" class="back-to-top" id="backToTop" aria-label="回到顶部" hidden>
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
   </button>
 
   <script src="/assets/client.js" defer></script>
@@ -492,8 +483,7 @@ function renderPostCard(post) {
   const pinnedBadge = post.pinned ? `<span class="meta-pinned">置顶</span>` : "";
   const moodBadge = post.mood ? `<span class="meta-mood">${escapeHtml(post.mood)}</span>` : "";
 
-  return `<article class="glass-card post-card post-card-${escapeAttr(post.category)}" data-category="${escapeAttr(post.category)}">
-    <div class="post-card-accent" aria-hidden="true"></div>
+  return `<article class="surface-card post-card post-card-${escapeAttr(post.category)}" data-category="${escapeAttr(post.category)}">
     <div class="post-card-body">
       <div class="post-card-meta">
         <a class="cat-badge cat-${escapeAttr(post.category)}" href="/${escapeAttr(post.category)}/">${escapeHtml(post.categoryLabel)}</a>
@@ -530,36 +520,32 @@ function renderHomePage(config, posts, stats) {
   const content = `
   <section class="hero-section">
     <div class="container">
-      <div class="glass-card hero-banner">
-        <div class="hero-sunbeam" aria-hidden="true"></div>
+      <div class="surface-card hero-banner">
         <div class="hero-inner">
           <div class="hero-kicker">
-            <span class="kicker-dot" aria-hidden="true"></span>
-            <span>SUMMER BREEZE · ${escapeHtml(config.title.toUpperCase())}</span>
+            <span>DIGITAL SPACE</span>
+            <span class="meta-dot">/</span>
+            <span>${escapeHtml(config.title.toUpperCase())}</span>
           </div>
-          <h1 class="hero-title">你好，欢迎来到 <span class="hero-accent">${escapeHtml(config.title)}</span> 的清风小窝</h1>
+          <h1 class="hero-title">你好，欢迎来到 <span class="hero-accent">${escapeHtml(config.title)}</span> 的个人小站</h1>
           <p class="hero-typewriter" data-typewriter="${taglinesJson}">
             <span class="typewriter-text">${escapeHtml((config.taglines && config.taglines[0]) || config.subtitle)}</span><span class="typewriter-cursor" aria-hidden="true"></span>
           </p>
 
-          <div class="led-nav-row" aria-label="快捷入口">
-            <a class="led-btn led-daily" href="/daily/">
-              <span class="led-dot" aria-hidden="true"></span>
+          <div class="action-btn-row" aria-label="快捷入口">
+            <a class="ui-btn ui-btn-solid" href="/daily/">
               <span>日常</span>
               <small>${stats.counts.daily}</small>
             </a>
-            <a class="led-btn led-notes" href="/notes/">
-              <span class="led-dot" aria-hidden="true"></span>
+            <a class="ui-btn" href="/notes/">
               <span>笔记</span>
               <small>${stats.counts.notes}</small>
             </a>
-            <a class="led-btn led-thoughts" href="/thoughts/">
-              <span class="led-dot" aria-hidden="true"></span>
+            <a class="ui-btn" href="/thoughts/">
               <span>思考</span>
               <small>${stats.counts.thoughts}</small>
             </a>
-            <a class="led-btn led-about" href="/about/">
-              <span class="led-dot" aria-hidden="true"></span>
+            <a class="ui-btn" href="/about/">
               <span>关于我</span>
             </a>
           </div>
@@ -580,7 +566,7 @@ function renderHomePage(config, posts, stats) {
       ${renderSidebar(config, posts, stats, "home")}
 
       <div class="blog-main">
-        <div class="glass-card filter-bar">
+        <div class="surface-card filter-bar">
           <div class="filter-bar-left">
             <h2 class="section-heading">最新文章</h2>
             <span class="section-count">共 ${posts.length} 篇</span>
@@ -617,7 +603,7 @@ function renderDailyPage(config, posts, stats) {
   const entriesHtml = dailyPosts.length
     ? dailyPosts
         .map(
-          (post) => `<article class="glass-card journal-entry">
+          (post) => `<article class="surface-card journal-entry">
         <div class="journal-head">
           <div class="journal-date-pill">
             <time datetime="${escapeAttr(post.date)}">${escapeHtml(post.year)} · ${escapeHtml(formatMonthDay(post.date))}</time>
@@ -628,20 +614,20 @@ function renderDailyPage(config, posts, stats) {
         ${
           post.isShort
             ? `<div class="prose prose-compact">${post.html}</div>`
-            : `<p class="post-card-summary">${escapeHtml(post.summary)}</p><a class="read-more" href="${escapeAttr(post.url)}">展开全文 →</a>`
+            : `<p class="post-card-summary">${escapeHtml(post.summary)}</p><a class="inline-link read-more" href="${escapeAttr(post.url)}">展开全文 →</a>`
         }
         ${renderTagPills(post.tags)}
       </article>`
         )
         .join("\n")
-    : `<div class="glass-card empty-state">还没有日常记录，在 <code>content/daily/</code> 下新建一篇 Markdown 开始吧。</div>`;
+    : `<div class="surface-card empty-state">还没有日常记录，在 <code>content/daily/</code> 下新建一篇 Markdown 开始吧。</div>`;
 
   const content = `
   <section class="workspace-section page-top-gap">
     <div class="container blog-shell">
       ${renderSidebar(config, posts, stats, "daily")}
       <div class="blog-main">
-        <header class="glass-card section-hero section-hero-daily">
+        <header class="surface-card section-hero section-hero-daily">
           <div class="section-eyebrow">DAILY · 日常碎片</div>
           <h1 class="page-title">${escapeHtml(cat.label)}</h1>
           <p class="page-desc">${escapeHtml(cat.description)}</p>
@@ -669,7 +655,7 @@ function renderNotesPage(config, posts, stats) {
   const tags = [...new Set(notePosts.flatMap((p) => p.tags))];
 
   const tagBar = tags.length
-    ? `<div class="glass-card tag-filter-bar" data-tag-filter-group>
+    ? `<div class="surface-card tag-filter-bar" data-tag-filter-group>
         <button type="button" class="filter-chip is-active" data-tag-filter="all">全部 (${notePosts.length})</button>
         ${tags.map((t) => `<button type="button" class="filter-chip" data-tag-filter="${escapeAttr(t)}">#${escapeHtml(t)}</button>`).join("")}
       </div>`
@@ -678,7 +664,7 @@ function renderNotesPage(config, posts, stats) {
   const listHtml = notePosts.length
     ? notePosts
         .map(
-          (post) => `<article class="glass-card note-item" data-tags="${escapeAttr(post.tags.join(","))}">
+          (post) => `<article class="surface-card note-item" data-tags="${escapeAttr(post.tags.join(","))}">
         <div class="note-item-main">
           <div class="post-card-meta">
             <time datetime="${escapeAttr(post.date)}">${escapeHtml(formatDate(post.date))}</time>
@@ -694,14 +680,14 @@ function renderNotesPage(config, posts, stats) {
       </article>`
         )
         .join("\n")
-    : `<div class="glass-card empty-state">还没有笔记，在 <code>content/notes/</code> 下新建 Markdown 即可。</div>`;
+    : `<div class="surface-card empty-state">还没有笔记，在 <code>content/notes/</code> 下新建 Markdown 即可。</div>`;
 
   const content = `
   <section class="workspace-section page-top-gap">
     <div class="container blog-shell">
       ${renderSidebar(config, posts, stats, "notes")}
       <div class="blog-main">
-        <header class="glass-card section-hero section-hero-notes">
+        <header class="surface-card section-hero section-hero-notes">
           <div class="section-eyebrow">NOTES · 知识与备忘</div>
           <h1 class="page-title">${escapeHtml(cat.label)}</h1>
           <p class="page-desc">${escapeHtml(cat.description)}</p>
@@ -731,7 +717,7 @@ function renderThoughtsPage(config, posts, stats) {
   const listHtml = thoughtPosts.length
     ? thoughtPosts
         .map(
-          (post) => `<article class="glass-card essay-card">
+          (post) => `<article class="surface-card essay-card">
         <div class="post-card-meta">
           <span class="cat-badge cat-thoughts">${escapeHtml(cat.label)}</span>
           <time datetime="${escapeAttr(post.date)}">${escapeHtml(formatDate(post.date))}</time>
@@ -744,19 +730,19 @@ function renderThoughtsPage(config, posts, stats) {
         <p class="essay-summary">${escapeHtml(post.summary)}</p>
         <div class="essay-footer">
           ${renderTagPills(post.tags)}
-          <a class="read-more" href="${escapeAttr(post.url)}">阅读全文 →</a>
+          <a class="inline-link read-more" href="${escapeAttr(post.url)}">阅读全文 →</a>
         </div>
       </article>`
         )
         .join("\n")
-    : `<div class="glass-card empty-state">还没有思考文章，在 <code>content/thoughts/</code> 下写下第一篇随笔吧。</div>`;
+    : `<div class="surface-card empty-state">还没有思考文章，在 <code>content/thoughts/</code> 下写下第一篇随笔吧。</div>`;
 
   const content = `
   <section class="workspace-section page-top-gap">
     <div class="container blog-shell">
       ${renderSidebar(config, posts, stats, "thoughts")}
       <div class="blog-main">
-        <header class="glass-card section-hero section-hero-thoughts">
+        <header class="surface-card section-hero section-hero-thoughts">
           <div class="section-eyebrow">THOUGHTS · 随笔与沉思</div>
           <h1 class="page-title">${escapeHtml(cat.label)}</h1>
           <p class="page-desc">${escapeHtml(cat.description)}</p>
@@ -787,7 +773,7 @@ function renderArchivePage(config, posts, stats) {
 
   const yearsHtml = [...byYear.entries()]
     .map(
-      ([year, items]) => `<section class="glass-card archive-year-group" data-archive-year>
+      ([year, items]) => `<section class="surface-card archive-year-group" data-archive-year>
       <h2 class="archive-year">${escapeHtml(year)} <span class="archive-year-count">${items.length} 篇</span></h2>
       <ul class="archive-list">
         ${items
@@ -809,13 +795,13 @@ function renderArchivePage(config, posts, stats) {
     <div class="container blog-shell">
       ${renderSidebar(config, posts, stats, "archive")}
       <div class="blog-main">
-        <header class="glass-card section-hero">
+        <header class="surface-card section-hero">
           <div class="section-eyebrow">ARCHIVE · 时光轴与标签</div>
           <h1 class="page-title">归档</h1>
           <p class="page-desc">按时间线与标签检索全部 ${posts.length} 篇记录。</p>
         </header>
 
-        <div class="glass-card tag-filter-bar" id="archiveTagBar">
+        <div class="surface-card tag-filter-bar" id="archiveTagBar">
           <button type="button" class="filter-chip is-active" data-archive-tag="all">全部 (${posts.length})</button>
           ${stats.topTags
             .map(
@@ -849,12 +835,13 @@ function renderAboutPage(config, about, posts, stats) {
     <div class="container blog-shell">
       ${renderSidebar(config, posts, stats, "about")}
       <div class="blog-main">
-        <header class="glass-card section-hero">
-          <div class="section-eyebrow">ABOUT · 关于小窝</div>
+        <header class="surface-card section-hero about-hero">
+          <div class="section-eyebrow">ABOUT · 关于与链接</div>
           <h1 class="page-title">${escapeHtml(about.title)}</h1>
           ${about.subtitle ? `<p class="page-desc">${escapeHtml(about.subtitle)}</p>` : ""}
+          ${renderSocialCircles(config)}
         </header>
-        <article class="glass-card prose about-prose">
+        <article class="surface-card prose about-prose">
           ${about.html}
         </article>
       </div>
@@ -877,7 +864,7 @@ function renderPostPage(config, post, prevPost, nextPost) {
 
   const tocHtml = hasToc
     ? `<aside class="post-toc" aria-label="文章目录">
-        <div class="glass-card toc-inner">
+        <div class="surface-card toc-inner">
           <div class="toc-title">目录导航</div>
           <nav class="toc-nav">
             ${post.toc
@@ -896,12 +883,12 @@ function renderPostPage(config, post, prevPost, nextPost) {
       ? `<nav class="post-pager" aria-label="上下篇导航">
         ${
           nextPost
-            ? `<a class="glass-card pager-card pager-prev" href="${escapeAttr(nextPost.url)}"><span class="pager-label">← 较新一篇</span><span class="pager-title">${escapeHtml(nextPost.title)}</span></a>`
+            ? `<a class="surface-card pager-card pager-prev" href="${escapeAttr(nextPost.url)}"><span class="pager-label">← 较新一篇</span><span class="pager-title">${escapeHtml(nextPost.title)}</span></a>`
             : `<div></div>`
         }
         ${
           prevPost
-            ? `<a class="glass-card pager-card pager-next" href="${escapeAttr(prevPost.url)}"><span class="pager-label">较早一篇 →</span><span class="pager-title">${escapeHtml(prevPost.title)}</span></a>`
+            ? `<a class="surface-card pager-card pager-next" href="${escapeAttr(prevPost.url)}"><span class="pager-label">较早一篇 →</span><span class="pager-title">${escapeHtml(prevPost.title)}</span></a>`
             : `<div></div>`
         }
       </nav>`
@@ -911,7 +898,7 @@ function renderPostPage(config, post, prevPost, nextPost) {
   <section class="post-section page-top-gap">
     <div class="container ${hasToc ? "post-layout-with-toc" : "container-narrow"}">
       <div class="post-column">
-        <article class="glass-card post-article">
+        <article class="surface-card post-article">
           <header class="post-header">
             <div class="post-breadcrumb">
               <a href="/">首页</a>
@@ -936,7 +923,7 @@ function renderPostPage(config, post, prevPost, nextPost) {
           </div>
 
           <footer class="post-footer-bar">
-            <a class="back-link" href="/${escapeAttr(post.category)}/">← 返回「${escapeHtml(post.categoryLabel)}」</a>
+            <a class="inline-link back-link" href="/${escapeAttr(post.category)}/">← 返回「${escapeHtml(post.categoryLabel)}」</a>
           </footer>
         </article>
         ${prevNextHtml}
@@ -961,13 +948,13 @@ function renderNotFoundPage(config) {
   const content = `
   <section class="page-section page-top-gap">
     <div class="container container-narrow">
-      <div class="glass-card not-found">
+      <div class="surface-card not-found">
         <div class="not-found-code">404</div>
-        <h1>这阵风吹向了未知的角落</h1>
+        <h1>页面走丢了</h1>
         <p>你访问的链接可能已经移动或不存在，可以回到首页或按 <code>/</code> 搜一下。</p>
-        <div class="led-nav-row" style="justify-content:center; margin-top: 1.5rem;">
-          <a class="led-btn led-notes" href="/">回到首页</a>
-          <a class="led-btn led-thoughts" href="/archive/">查看归档</a>
+        <div class="action-btn-row" style="justify-content:center; margin-top: 1.5rem;">
+          <a class="ui-btn ui-btn-solid" href="/">回到首页</a>
+          <a class="ui-btn" href="/archive/">查看归档</a>
         </div>
       </div>
     </div>
@@ -1029,14 +1016,12 @@ export function buildSite() {
   fs.rmSync(DIST_DIR, { recursive: true, force: true });
   fs.mkdirSync(DIST_DIR, { recursive: true });
 
-  // Static assets
   fs.mkdirSync(path.join(DIST_DIR, "assets"), { recursive: true });
   fs.copyFileSync(path.join(SRC_DIR, "styles.css"), path.join(DIST_DIR, "assets", "styles.css"));
   fs.copyFileSync(path.join(SRC_DIR, "client.js"), path.join(DIST_DIR, "assets", "client.js"));
   fs.copyFileSync(path.join(SRC_DIR, "favicon.svg"), path.join(DIST_DIR, "favicon.svg"));
   copyDirRecursive(PUBLIC_DIR, DIST_DIR);
 
-  // Core pages
   writeOut("index.html", renderHomePage(config, posts, stats));
   writeOut("daily/index.html", renderDailyPage(config, posts, stats));
   writeOut("notes/index.html", renderNotesPage(config, posts, stats));
@@ -1045,7 +1030,6 @@ export function buildSite() {
   writeOut("about/index.html", renderAboutPage(config, about, posts, stats));
   writeOut("404.html", renderNotFoundPage(config));
 
-  // Individual post pages (posts are newest-first)
   for (let i = 0; i < posts.length; i++) {
     const post = posts[i];
     const newer = i > 0 ? posts[i - 1] : null;
@@ -1053,7 +1037,6 @@ export function buildSite() {
     writeOut(`posts/${post.fileSlug}/index.html`, renderPostPage(config, post, older, newer));
   }
 
-  // Search index, Sitemap, .nojekyll (no RSS feed)
   const searchIndex = posts.map((p) => ({
     title: p.title,
     url: p.url,
