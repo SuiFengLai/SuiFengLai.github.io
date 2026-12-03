@@ -169,6 +169,26 @@ function computeStats(posts) {
   return { counts, tagCounts, topTags, totalWords };
 }
 
+function renderNavIconSvg(key = "") {
+  const attrs = 'viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="nav-icon" aria-hidden="true"';
+  switch (key) {
+    case "home":
+      return `<svg ${attrs}><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
+    case "daily":
+      return `<svg ${attrs}><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg>`;
+    case "notes":
+      return `<svg ${attrs}><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>`;
+    case "thoughts":
+      return `<svg ${attrs}><path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></svg>`;
+    case "archive":
+      return `<svg ${attrs}><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>`;
+    case "about":
+      return `<svg ${attrs}><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>`;
+    default:
+      return "";
+  }
+}
+
 function renderSocialIconSvg(id = "") {
   const key = String(id).toLowerCase();
   if (key === "github") {
@@ -308,7 +328,8 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.7.0/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&text=%E9%9A%8F&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/assets/styles.css" />${katexHead}
 </head>
@@ -327,7 +348,7 @@ function renderLayout({ config, pageTitle, description, activeNav, content, hasM
         ${navItems
           .map(
             (item) =>
-              `<a class="nav-link${activeNav === item.key ? " is-active" : ""}" data-nav-key="${item.key}" href="${item.href}">${escapeHtml(item.label)}</a>`
+              `<a class="nav-link${activeNav === item.key ? " is-active" : ""}" data-nav-key="${item.key}" href="${item.href}">${renderNavIconSvg(item.key)}<span>${escapeHtml(item.label)}</span></a>`
           )
           .join("\n        ")}
       </nav>

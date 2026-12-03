@@ -4,6 +4,7 @@
   "description": "记录生活日常、学习笔记与随想思考的个人博客。",
   "author": "SuiFengLai",
   "avatarText": "随",
+  "avatarImage": "/media/avatar.png",
   "statusText": "探索与记录中",
   "bio": "你好，我是 SuiFengLai。这里是我的个人小站，用来安放生活里的日常碎片、学习与折腾留下的笔记，以及偶尔停下来写下的思考。",
   "siteUrl": "https://suifenglai.github.io",

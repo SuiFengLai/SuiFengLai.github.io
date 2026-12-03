@@ -1,18 +1,18 @@
 /* Quiet Obsidian Minimalism × Stalux × RicePasteM × lqbby/moments */
 :root {
-  /* Fixed Quiet Ocean-Dusk Obsidian + Soft Periwinkle (#CDBBFF) Palette */
-  --bg-canvas: #101826;
-  --bg-elevated: rgba(15, 22, 34, 0.72);
-  --bg-elevated-hover: rgba(20, 29, 44, 0.84);
-  --bg-strong: rgba(13, 19, 30, 0.88);
+  /* Fixed Luminous Ocean-Glass + Soft Periwinkle (#CDBBFF) Palette */
+  --bg-canvas: #1d3557;
+  --bg-elevated: rgba(20, 33, 52, 0.54);
+  --bg-elevated-hover: rgba(25, 41, 64, 0.68);
+  --bg-strong: rgba(18, 30, 48, 0.78);
 
-  --border-subtle: rgba(255, 255, 255, 0.11);
-  --border-medium: rgba(255, 255, 255, 0.17);
-  --border-accent: rgba(205, 187, 255, 0.48);
+  --border-subtle: rgba(255, 255, 255, 0.18);
+  --border-medium: rgba(255, 255, 255, 0.25);
+  --border-accent: rgba(205, 187, 255, 0.58);
 
-  --text-primary: #f2f3f7;
-  --text-secondary: #a1a7b7;
-  --text-muted: #6f7688;
+  --text-primary: #ffffff;
+  --text-secondary: #d7e1ef;
+  --text-muted: #abc0d9;
 
   --accent: #cdbbff;
   --accent-rgb: 205 187 255;
@@ -43,8 +43,8 @@
   --motion-fast: 0.15s;
   --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  --font-serif: "Noto Serif SC", Georgia, "Songti SC", "STSong", serif;
-  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-serif: "LXGW WenKai Screen", "LXGW WenKai", "Noto Serif SC", Georgia, "Songti SC", serif;
+  --font-sans: "LXGW WenKai Screen", "LXGW WenKai", "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-art-sui: "Ma Shan Zheng", "KaiTi", "STKaiti", serif;
 }
@@ -113,7 +113,7 @@ img {
   letter-spacing: 0;
 }
 
-/* ==================== Sea & Sailboat Wallpaper Backdrop ==================== */
+/* ==================== Sea & Sailboat Wallpaper Backdrop (Bright & Airy) ==================== */
 .ambient-backdrop {
   position: fixed;
   inset: 0;
@@ -123,9 +123,9 @@ img {
   background-image:
     linear-gradient(
       180deg,
-      rgba(11, 19, 32, 0.44) 0%,
-      rgba(13, 22, 36, 0.48) 54%,
-      rgba(10, 17, 29, 0.58) 100%
+      rgba(16, 29, 49, 0.14) 0%,
+      rgba(16, 29, 49, 0.18) 56%,
+      rgba(13, 24, 42, 0.28) 100%
     ),
     url("/media/bg-sea.jpg");
   background-size: cover, cover;
@@ -149,9 +149,9 @@ img {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  box-shadow: 0 10px 28px rgba(10, 22, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   transition:
     border-color var(--motion-fast) ease,
     background-color var(--motion-fast) ease,
@@ -175,17 +175,17 @@ img {
   position: sticky;
   top: 0;
   z-index: 80;
-  background: linear-gradient(180deg, rgba(11, 18, 30, 0.52) 0%, rgba(11, 18, 30, 0) 100%);
+  background: linear-gradient(180deg, rgba(16, 30, 52, 0.34) 0%, rgba(16, 30, 52, 0) 100%);
   border-bottom: 1px solid transparent;
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .site-header[data-scrolled] {
-  background: rgba(13, 20, 32, 0.8);
+  background: rgba(18, 30, 48, 0.66);
   border-bottom-color: var(--border-subtle);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 8px 24px rgba(10, 22, 42, 0.2);
 }
 
 .header-shell {
@@ -237,15 +237,31 @@ img {
   display: none;
 }
 
-/* Stalux & RicePasteM hairline sliding underline navigation links */
+/* Stalux & RicePasteM hairline sliding underline navigation links with Lucide icons */
 .nav-link {
   position: relative;
-  padding: 6px 2px;
-  font-size: 14.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 3px;
+  font-size: 15px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 1px 8px rgba(10, 20, 36, 0.45);
   white-space: nowrap;
   transition: color var(--motion-fast) ease;
+}
+
+.nav-icon {
+  flex-shrink: 0;
+  opacity: 0.9;
+  transition: transform var(--motion-fast) var(--motion-ease), opacity var(--motion-fast) ease;
+}
+
+.nav-link:hover .nav-icon,
+.nav-link.is-active .nav-icon {
+  opacity: 1;
+  transform: translateY(-1px);
 }
 
 .nav-link::after,
@@ -579,12 +595,19 @@ img {
 }
 
 .author-photo {
-  width: 82px;
-  height: 82px;
-  border-radius: 50%;
+  width: 96px;
+  height: 96px;
+  border-radius: 9999px;
   object-fit: cover;
   margin-bottom: 12px;
-  border: 1px solid var(--border-medium);
+  border: 2px solid rgba(255, 255, 255, 0.48);
+  box-shadow: 0 0 18px rgba(205, 187, 255, 0.34), 0 8px 22px rgba(10, 22, 42, 0.32);
+  transition: transform 0.2s var(--motion-ease), box-shadow 0.2s ease;
+}
+
+.author-photo:hover {
+  transform: rotate(3deg) scale(1.03);
+  box-shadow: 0 0 24px rgba(205, 187, 255, 0.55), 0 10px 26px rgba(10, 22, 42, 0.36);
 }
 
 .author-name {
@@ -1455,7 +1478,7 @@ img {
 
 .floating-clock-card {
   padding: 11px 12px 10px;
-  background: rgba(20, 22, 28, 0.88);
+  background: rgba(19, 31, 49, 0.72);
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -1571,7 +1594,7 @@ img {
 .music-card {
   width: 306px;
   padding: 12px 14px 11px;
-  background: rgba(20, 22, 28, 0.9);
+  background: rgba(19, 31, 49, 0.74);
 }
 
 .music-card[hidden],
@@ -1795,9 +1818,9 @@ img {
 /* ==================== Footer, Search Modal, 404, Back-to-top ==================== */
 .site-footer {
   border-top: 1px solid var(--border-subtle);
-  background: linear-gradient(180deg, rgba(11, 18, 30, 0.28) 0%, rgba(10, 16, 28, 0.62) 100%);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(16, 28, 48, 0.2) 0%, rgba(14, 24, 42, 0.44) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: 24px 0 92px;
   margin-top: 12px;
 }
